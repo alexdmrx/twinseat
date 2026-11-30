@@ -25,6 +25,8 @@ export interface Dependances {
   dossierProjet(): string | undefined;
   /** Les noms valides donnés aux comptes (réglage `twinseat.accountLabels`). */
   etiquettes(): Etiquettes;
+  /** Les comptes à montrer (installés, non masqués) ; par défaut, tous les comptes installés. */
+  comptes?(): Compte[];
 }
 
 interface Barre {
@@ -212,7 +214,7 @@ export class Panneau implements vscode.WebviewViewProvider {
     const maintenant = Date.now();
     const etatLanceur = this.deps.etatLanceur();
     const etiquettes = this.deps.etiquettes();
-    const infos = comptesInstalles().map((c) => ({ c, i: infosCompte(c) }));
+    const infos = (this.deps.comptes?.() ?? comptesInstalles()).map((c) => ({ c, i: infosCompte(c) }));
     const tousConnectes = infos.every((x) => x.i.connecte);
     let banniere: string | undefined;
     if (etatLanceur === "autre") {

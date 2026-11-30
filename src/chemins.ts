@@ -31,6 +31,35 @@ export function autreCompte(c: Compte): Compte {
   return c === "A" ? "B" : "A";
 }
 
+/** Libre = rien du tout à cet endroit (ni dossier, ni fichier, ni lien). */
+function libre(chemin: string): boolean {
+  try {
+    fs.lstatSync(chemin);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** La prochaine lettre libre de C à J, pour « Ajouter un compte » ; undefined quand les dix existent. */
+export function prochainCompte(home = os.homedir()): Compte | undefined {
+  return COMPTES.find((c) => c !== "A" && c !== "B" && libre(dossierCompte(c, home)));
+}
+
+/** Réglage `twinseat.hiddenAccounts` lu sans confiance : C à J seulement, sans doublon, dans l'ordre. */
+export function masquesValides(brut: unknown): Compte[] {
+  if (!Array.isArray(brut)) return [];
+  return COMPTES.filter((c) => c !== "A" && c !== "B" && brut.includes(c));
+}
+
+/**
+ * Les comptes montrés (panneau, menus, barre d'état, relevés) : installés et non masqués.
+ * Un compte masqué reste installé : ses conversations et ses projets continuent de s'ouvrir sur lui.
+ */
+export function comptesVisibles(masques: readonly Compte[], home = os.homedir()): Compte[] {
+  return comptesInstalles(home).filter((c) => c === "A" || c === "B" || !masques.includes(c));
+}
+
 /** Base commune = le ~/.claude actuel (rien n'est déplacé). */
 export function base(home = os.homedir()): string {
   return path.join(home, ".claude");

@@ -81,17 +81,29 @@ export function installer(lanceurSource: string, home = os.homedir(), options: {
   for (const nom of DOSSIERS_PARTAGES) fs.mkdirSync(path.join(b, nom), { recursive: true });
 
   const globale = lireJson(path.join(home, ".claude.json"));
-  for (const c of comptesInstalles(home)) {
-    const dc = dossierCompte(c, home);
-    fs.mkdirSync(dc, { recursive: true });
-    for (const nom of [...FICHIERS_PARTAGES, ...DOSSIERS_PARTAGES]) lier(path.join(b, nom), path.join(dc, nom), rapport);
-    const fiche = path.join(dc, ".claude.json");
-    if (!existe(fiche) && globale) {
-      fs.writeFileSync(fiche, JSON.stringify(ficheDeDepart(globale), null, 2), { mode: 0o600 });
-      rapport.crees.push(fiche);
-    }
-  }
+  for (const c of comptesInstalles(home)) preparerCompte(c, home, globale, rapport);
   if (options.lanceur !== false) copierLanceur(lanceurSource, home, rapport);
+  return rapport;
+}
+
+/** Dossier d'un compte : liens vers la base commune, et une fiche de départ sans identité. */
+function preparerCompte(c: Compte, home: string, globale: Record<string, unknown> | undefined, rapport: Rapport): void {
+  const b = base(home);
+  const dc = dossierCompte(c, home);
+  fs.mkdirSync(dc, { recursive: true });
+  for (const nom of [...FICHIERS_PARTAGES, ...DOSSIERS_PARTAGES]) lier(path.join(b, nom), path.join(dc, nom), rapport);
+  const fiche = path.join(dc, ".claude.json");
+  if (!existe(fiche) && globale) {
+    fs.writeFileSync(fiche, JSON.stringify(ficheDeDepart(globale), null, 2), { mode: 0o600 });
+    rapport.crees.push(fiche);
+  }
+}
+
+/** « Ajouter un compte » : crée le dossier d'un compte de C à J, comme l'activation crée A et B. Idempotent. */
+export function installerCompte(c: Compte, home = os.homedir()): Rapport {
+  const rapport: Rapport = { crees: [], conflits: [] };
+  for (const nom of DOSSIERS_PARTAGES) fs.mkdirSync(path.join(base(home), nom), { recursive: true });
+  preparerCompte(c, home, lireJson(path.join(home, ".claude.json")), rapport);
   return rapport;
 }
 

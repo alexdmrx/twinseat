@@ -104,3 +104,47 @@ test("emplacements : A et B en tête, identifiants internes inchangés, puis C �
   for (const id of ["claudeComptes.bulleA", "claudeComptes.bulleB", "claudeComptes.choisirCompte"]) assert.ok(ids.includes(id), id);
   assert.match(lire("src/chemins.ts"), /COMPTES: readonly Compte\[\] = \["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"\]/);
 });
+
+test("jusqu'à 10 comptes : réglage twinseat.hiddenAccounts (application, lettres C à J), commandes Ajouter et Masquer", () => {
+  const p = pkg.contributes.configuration.properties as Record<string, any>;
+  const masques = p["twinseat.hiddenAccounts"];
+  assert.equal(masques.type, "array");
+  assert.equal(masques.scope, "application");
+  assert.deepEqual(masques.default, []);
+  assert.equal(masques.uniqueItems, true);
+  assert.deepEqual(masques.items.enum, ["C", "D", "E", "F", "G", "H", "I", "J"]);
+  assert.match(masques.description, /^%.+%$/);
+  const ids = (pkg.contributes.commands as { command: string }[]).map((c) => c.command);
+  for (const id of ["claudeComptes.ajouterCompte", "claudeComptes.masquerCompte"]) assert.ok(ids.includes(id), id);
+});
+
+test("jusqu'à 10 comptes : twinseat.accountLabels accepte un nom pour chaque lettre de A à J, et rien d'autre", () => {
+  const etiquettes = (pkg.contributes.configuration.properties as Record<string, any>)["twinseat.accountLabels"];
+  assert.deepEqual(Object.keys(etiquettes.properties), ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]);
+  for (const v of Object.values(etiquettes.properties) as any[]) assert.deepEqual([v.type, v.minLength, v.maxLength], ["string", 1, 24]);
+  assert.equal(etiquettes.additionalProperties, false);
+});
+
+test("jusqu'à 10 comptes : une pastille par lettre (commande, deux SVG, cachée de la palette, onglet et barres latérales)", () => {
+  const commandes = pkg.contributes.commands as { command: string; title: string; icon?: { light: string; dark: string } }[];
+  const menus = pkg.contributes.menus as Record<string, { command: string; when: string }[]>;
+  const cles = new Set(Object.keys(nls));
+  for (const c of ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]) {
+    const id = `claudeComptes.bulle${c}`;
+    const cmd = commandes.find((x) => x.command === id);
+    assert.ok(cmd?.icon, `${id} déclarée avec une icône`);
+    assert.ok(cles.has(`command.bulle${c}.title`) && cmd.title === `%command.bulle${c}.title%`, `${id} : titre traduit`);
+    for (const f of [cmd.icon.light, cmd.icon.dark]) {
+      assert.equal(f, `resources/bulle-${c}-${f.endsWith("-light.svg") ? "light" : "dark"}.svg`);
+      assert.match(lire(f), new RegExp(`>${c}</text></svg>\\s*$`), `${f} affiche la lettre ${c}`);
+    }
+    assert.ok(menus.commandPalette.some((m) => m.command === id && m.when === "false"), `${id} hors de la palette`);
+    assert.ok(menus["editor/title"].some((m) => m.command === id && m.when.endsWith(`claudeComptes.ongletCompte == '${c}'`)), `${id} sur l'onglet`);
+    for (const vue of ["claudeVSCodeSidebarSecondary", "claudeVSCodeSidebar"]) {
+      assert.ok(
+        menus["view/title"].some((m) => m.command === id && m.when === `view == ${vue} && claudeComptes.compteFenetre == '${c}'`),
+        `${id} dans ${vue}`,
+      );
+    }
+  }
+});

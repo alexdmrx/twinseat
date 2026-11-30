@@ -3,6 +3,8 @@
   "view.panneau.name": "Comptes",
   "command.choisirCompte.title": "Twinseat : choisir le compte de cette fenêtre",
   "command.nommerCompte.title": "Twinseat : nommer un compte…",
+  "command.ajouterCompte.title": "Twinseat : ajouter un compte…",
+  "command.masquerCompte.title": "Twinseat : masquer un compte…",
   "command.epinglerProjet.title": "Twinseat : épingler ce projet au compte actuel",
   "command.actualiser.title": "Twinseat : actualiser les quotas",
   "command.activer.title": "Twinseat : activer",
@@ -15,8 +17,17 @@
   "command.reprendreRelais.title": "Twinseat : reprendre une note de relais sur un compte",
   "command.bulleA.title": "Twinseat : cet onglet est sur le compte A",
   "command.bulleB.title": "Twinseat : cet onglet est sur le compte B",
+  "command.bulleC.title": "Twinseat : cet onglet est sur le compte C",
+  "command.bulleD.title": "Twinseat : cet onglet est sur le compte D",
+  "command.bulleE.title": "Twinseat : cet onglet est sur le compte E",
+  "command.bulleF.title": "Twinseat : cet onglet est sur le compte F",
+  "command.bulleG.title": "Twinseat : cet onglet est sur le compte G",
+  "command.bulleH.title": "Twinseat : cet onglet est sur le compte H",
+  "command.bulleI.title": "Twinseat : cet onglet est sur le compte I",
+  "command.bulleJ.title": "Twinseat : cet onglet est sur le compte J",
   "command.bulleInconnu.title": "Twinseat : compte de cet onglet incertain",
   "config.title": "Twinseat",
-  "config.accountLabels.description": "Noms des deux comptes, affichés à la place de A et B : par exemple {\"A\": \"travail\", \"B\": \"perso\"}. De 1 à 24 caractères (lettres, chiffres, espaces, _ . -) ; les deux noms doivent différer. Un nom absent ou invalide laisse la lettre. Le plus simple : « Twinseat : nommer un compte… ».",
-  "config.account.description": "Le compte que ce projet utilise : un nom donné dans « Twinseat › Account Labels », ou A ou B. Écrivez-le dans le .vscode/settings.json du projet (ou lancez « Twinseat : épingler ce projet au compte actuel ») et chaque fenêtre ouverte sur ce projet démarre sur ce compte, sans menu. S'il ne désigne aucun compte, il est ignoré et un avertissement s'affiche."
+  "config.accountLabels.description": "Noms de vos comptes, affichés à la place de leur lettre (A à J) : par exemple {\"A\": \"travail\", \"B\": \"perso\", \"C\": \"client\"}. De 1 à 24 caractères (lettres, chiffres, espaces, _ . -) ; tous les noms doivent différer, et un nom ne peut pas être la lettre d'un autre compte. Un nom absent ou invalide laisse la lettre. Le plus simple : « Twinseat : nommer un compte… ».",
+  "config.hiddenAccounts.description": "Comptes C à J retirés du panneau, des menus et des relevés de quotas. Un compte masqué garde son dossier et sa connexion, et ses conversations se rouvrent toujours sur lui. Le plus simple : « Twinseat : masquer un compte… » ; « Twinseat : ajouter un compte… » le fait réapparaître.",
+  "config.account.description": "Le compte que ce projet utilise : un nom donné dans « Twinseat › Account Labels », ou sa lettre (A à J). Écrivez-le dans le .vscode/settings.json du projet (ou lancez « Twinseat : épingler ce projet au compte actuel ») et chaque fenêtre ouverte sur ce projet démarre sur ce compte, sans menu. S'il ne désigne aucun compte, il est ignoré et un avertissement s'affiche."
 }

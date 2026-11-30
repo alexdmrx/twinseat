@@ -10,7 +10,7 @@ import { infosCompte } from "./installation";
 import { journal } from "./journal";
 import { derniersQuotas } from "./quotas";
 import { ecrireCompteProjet, lireCompteProjet } from "./registre";
-import { etiquettesActuelles, reglageProjet } from "./reglages";
+import { comptesMontres, etiquettesActuelles, reglageProjet } from "./reglages";
 import { t, tSur } from "./textes";
 import { texteSurOptionnel } from "./texteSur";
 
@@ -165,7 +165,7 @@ interface Choix extends vscode.QuickPickItem {
 /** Menu du compte de cette fenêtre. Fermer le menu = rien ne change. */
 export async function demanderCompte(): Promise<void> {
   const e = etiquettesActuelles();
-  const items: Choix[] = comptesInstalles().map((c) => ({
+  const items: Choix[] = comptesMontres().map((c) => ({
     label: `${c === courant ? "$(check) " : ""}${titreCompte(c, e)}`,
     description: texteSurOptionnel(infosCompte(c).email, 100),
     detail: libelleQuota(derniersQuotas(c)),

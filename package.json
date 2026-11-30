@@ -72,7 +72,15 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 24
-            }
+            },
+            "C": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "D": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "E": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "F": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "G": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "H": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "I": { "type": "string", "minLength": 1, "maxLength": 24 },
+            "J": { "type": "string", "minLength": 1, "maxLength": 24 }
           },
           "additionalProperties": false
         },
@@ -81,6 +89,17 @@
           "scope": "resource",
           "default": "",
           "description": "%config.account.description%"
+        },
+        "twinseat.hiddenAccounts": {
+          "type": "array",
+          "scope": "application",
+          "default": [],
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["C", "D", "E", "F", "G", "H", "I", "J"]
+          },
+          "description": "%config.hiddenAccounts.description%"
         }
       }
     },
@@ -110,6 +129,14 @@
       {
         "command": "claudeComptes.nommerCompte",
         "title": "%command.nommerCompte.title%"
+      },
+      {
+        "command": "claudeComptes.ajouterCompte",
+        "title": "%command.ajouterCompte.title%"
+      },
+      {
+        "command": "claudeComptes.masquerCompte",
+        "title": "%command.masquerCompte.title%"
       },
       {
         "command": "claudeComptes.epinglerProjet",
@@ -167,6 +194,14 @@
           "dark": "resources/bulle-B-dark.svg"
         }
       },
+      { "command": "claudeComptes.bulleC", "title": "%command.bulleC.title%", "icon": { "light": "resources/bulle-C-light.svg", "dark": "resources/bulle-C-dark.svg" } },
+      { "command": "claudeComptes.bulleD", "title": "%command.bulleD.title%", "icon": { "light": "resources/bulle-D-light.svg", "dark": "resources/bulle-D-dark.svg" } },
+      { "command": "claudeComptes.bulleE", "title": "%command.bulleE.title%", "icon": { "light": "resources/bulle-E-light.svg", "dark": "resources/bulle-E-dark.svg" } },
+      { "command": "claudeComptes.bulleF", "title": "%command.bulleF.title%", "icon": { "light": "resources/bulle-F-light.svg", "dark": "resources/bulle-F-dark.svg" } },
+      { "command": "claudeComptes.bulleG", "title": "%command.bulleG.title%", "icon": { "light": "resources/bulle-G-light.svg", "dark": "resources/bulle-G-dark.svg" } },
+      { "command": "claudeComptes.bulleH", "title": "%command.bulleH.title%", "icon": { "light": "resources/bulle-H-light.svg", "dark": "resources/bulle-H-dark.svg" } },
+      { "command": "claudeComptes.bulleI", "title": "%command.bulleI.title%", "icon": { "light": "resources/bulle-I-light.svg", "dark": "resources/bulle-I-dark.svg" } },
+      { "command": "claudeComptes.bulleJ", "title": "%command.bulleJ.title%", "icon": { "light": "resources/bulle-J-light.svg", "dark": "resources/bulle-J-dark.svg" } },
       {
         "command": "claudeComptes.bulleInconnu",
         "title": "%command.bulleInconnu.title%",
@@ -194,6 +229,14 @@
           "command": "claudeComptes.bulleB",
           "when": "false"
         },
+        { "command": "claudeComptes.bulleC", "when": "false" },
+        { "command": "claudeComptes.bulleD", "when": "false" },
+        { "command": "claudeComptes.bulleE", "when": "false" },
+        { "command": "claudeComptes.bulleF", "when": "false" },
+        { "command": "claudeComptes.bulleG", "when": "false" },
+        { "command": "claudeComptes.bulleH", "when": "false" },
+        { "command": "claudeComptes.bulleI", "when": "false" },
+        { "command": "claudeComptes.bulleJ", "when": "false" },
         {
           "command": "claudeComptes.bulleInconnu",
           "when": "false"
@@ -210,6 +253,14 @@
           "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'B'",
           "group": "navigation"
         },
+        { "command": "claudeComptes.bulleC", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'C'", "group": "navigation" },
+        { "command": "claudeComptes.bulleD", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'D'", "group": "navigation" },
+        { "command": "claudeComptes.bulleE", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'E'", "group": "navigation" },
+        { "command": "claudeComptes.bulleF", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'F'", "group": "navigation" },
+        { "command": "claudeComptes.bulleG", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'G'", "group": "navigation" },
+        { "command": "claudeComptes.bulleH", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'H'", "group": "navigation" },
+        { "command": "claudeComptes.bulleI", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'I'", "group": "navigation" },
+        { "command": "claudeComptes.bulleJ", "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == 'J'", "group": "navigation" },
         {
           "command": "claudeComptes.bulleInconnu",
           "when": "activeWebviewPanelId == 'claudeVSCodePanel' && claudeComptes.ongletCompte == '?'",
@@ -236,7 +287,23 @@
           "command": "claudeComptes.bulleB",
           "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'B'",
           "group": "navigation"
-        }
+        },
+        { "command": "claudeComptes.bulleC", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'C'", "group": "navigation" },
+        { "command": "claudeComptes.bulleC", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'C'", "group": "navigation" },
+        { "command": "claudeComptes.bulleD", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'D'", "group": "navigation" },
+        { "command": "claudeComptes.bulleD", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'D'", "group": "navigation" },
+        { "command": "claudeComptes.bulleE", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'E'", "group": "navigation" },
+        { "command": "claudeComptes.bulleE", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'E'", "group": "navigation" },
+        { "command": "claudeComptes.bulleF", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'F'", "group": "navigation" },
+        { "command": "claudeComptes.bulleF", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'F'", "group": "navigation" },
+        { "command": "claudeComptes.bulleG", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'G'", "group": "navigation" },
+        { "command": "claudeComptes.bulleG", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'G'", "group": "navigation" },
+        { "command": "claudeComptes.bulleH", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'H'", "group": "navigation" },
+        { "command": "claudeComptes.bulleH", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'H'", "group": "navigation" },
+        { "command": "claudeComptes.bulleI", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'I'", "group": "navigation" },
+        { "command": "claudeComptes.bulleI", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'I'", "group": "navigation" },
+        { "command": "claudeComptes.bulleJ", "when": "view == claudeVSCodeSidebarSecondary && claudeComptes.compteFenetre == 'J'", "group": "navigation" },
+        { "command": "claudeComptes.bulleJ", "when": "view == claudeVSCodeSidebar && claudeComptes.compteFenetre == 'J'", "group": "navigation" }
       ]
     }
   },

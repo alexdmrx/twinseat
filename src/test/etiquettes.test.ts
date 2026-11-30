@@ -150,3 +150,24 @@ test("messageErreur : un texte propre à chaque erreur, dans les deux langues", 
   definirLangue("en");
   assert.match(messageErreur("longueur"), /24/);
 });
+
+test("jusqu'à 10 comptes : un nom n'est ni la lettre d'un autre compte (A à J), ni le nom d'un autre compte", () => {
+  definirLangue("en");
+  assert.deepEqual(validerEtiquette("D", "C"), { ok: false, erreur: "doublon" });
+  assert.deepEqual(validerEtiquette("j", "A"), { ok: false, erreur: "doublon" });
+  assert.deepEqual(validerEtiquette("c", "C"), { ok: true, etiquette: "c" }, "sa propre lettre reste permise");
+  assert.deepEqual(validerEtiquette("WORK", "E", ["perso", "work"]), { ok: false, erreur: "doublon" });
+  assert.deepEqual(validerEtiquette("clients", "E", ["work", "perso"]), { ok: true, etiquette: "clients" });
+  // L'appel d'avant (un seul autre nom) marche toujours.
+  assert.deepEqual(validerEtiquette("work", "B", "work"), { ok: false, erreur: "doublon" });
+});
+
+test("jusqu'à 10 comptes : étiquettesValides garde le premier de deux noms égaux, dans l'ordre des lettres", () => {
+  assert.deepEqual(etiquettesValides({ A: "work", C: "Work", D: "perso", J: "PERSO", E: "client x" }), { A: "work", D: "perso", E: "client x" });
+});
+
+test("jusqu'à 10 comptes : compteDepuisNom trouve C à J par leur nom ou leur lettre", () => {
+  assert.equal(compteDepuisNom("clients", { E: "clients" }), "E");
+  assert.equal(compteDepuisNom(" j ", {}), "J");
+  assert.equal(compteDepuisNom("K", {}), undefined);
+});

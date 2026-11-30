@@ -3,13 +3,31 @@
 // dossier). Toute la logique (validation, résolution) est dans etiquettes.ts et
 // compteProjet.ts, sans vscode ; ici, seulement l'accès aux réglages.
 import * as vscode from "vscode";
-import { Compte } from "./chemins";
+import { Compte, comptesVisibles, masquesValides } from "./chemins";
 import { Etiquettes, etiquettesValides, libelle, titreCompte } from "./etiquettes";
 
 /** Nom du réglage des noms de comptes, tel qu'écrit dans settings.json. */
 export const REGLAGE_ETIQUETTES = "twinseat.accountLabels";
 /** Nom du réglage « le compte de ce projet ». */
 export const REGLAGE_COMPTE = "twinseat.account";
+/** Nom du réglage des comptes masqués (C à J). */
+export const REGLAGE_MASQUES = "twinseat.hiddenAccounts";
+
+/** Les comptes masqués valides en ce moment (C à J seulement). */
+export function comptesMasques(): Compte[] {
+  return masquesValides(vscode.workspace.getConfiguration("twinseat").get<unknown>("hiddenAccounts"));
+}
+
+/** Les comptes à montrer : installés sur cette machine et non masqués. */
+export function comptesMontres(): Compte[] {
+  return comptesVisibles(comptesMasques());
+}
+
+/** Écrit la liste des comptes masqués dans les réglages de l'utilisateur (vide : le réglage est retiré). */
+export async function ecrireMasques(masques: readonly Compte[]): Promise<void> {
+  const liste = masquesValides([...masques]);
+  await vscode.workspace.getConfiguration("twinseat").update("hiddenAccounts", liste.length ? liste : undefined, vscode.ConfigurationTarget.Global);
+}
 
 /** Les noms valides en ce moment (un nom invalide ou absent n'y figure pas). */
 export function etiquettesActuelles(): Etiquettes {

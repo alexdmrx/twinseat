@@ -1,9 +1,9 @@
 // Noms d'affichage des comptes (« work », « personal »…). Sans vscode : testable avec node seul.
 //
-// Un nom n'est qu'une ÉTIQUETTE posée sur l'emplacement « A » ou « B » : le lanceur,
+// Un nom n'est qu'une ÉTIQUETTE posée sur un emplacement (« A » à « J ») : le lanceur,
 // le registre, les chemins et les variables d'environnement ne voient jamais
 // que la lettre. Un nom invalide ou absent retombe sur la lettre, sans erreur.
-import { Compte, COMPTES, autreCompte } from "./chemins";
+import { Compte, COMPTES } from "./chemins";
 import { t } from "./textes";
 import { texteSur } from "./texteSur";
 
@@ -27,17 +27,18 @@ function memeNom(a: string, b: string): boolean {
 }
 
 /**
- * Valide le nom proposé pour `compte`. `autre` = le nom choisi pour l'autre compte
- * (s'il en a un). Refus : vide, caractères interdits, plus de 24 caractères,
- * même nom (sans la casse) que l'autre compte ou que sa lettre.
+ * Valide le nom proposé pour `compte`. `autres` = les noms déjà choisis pour les autres comptes
+ * (un seul nom, ou une liste). Refus : vide, caractères interdits, plus de 24 caractères,
+ * même nom (sans la casse) qu'un autre compte, ou que la lettre d'un autre compte (A à J).
  */
-export function validerEtiquette(brut: unknown, compte: Compte, autre?: string): Validation {
+export function validerEtiquette(brut: unknown, compte: Compte, autres?: string | readonly string[]): Validation {
   if (typeof brut !== "string") return { ok: false, erreur: "vide" };
   const nom = nettoyer(brut);
   if (!nom) return { ok: false, erreur: "vide" };
   if (!CARACTERES_PERMIS.test(nom)) return { ok: false, erreur: "caracteres" };
   if ([...nom].length > LONGUEUR_MAX) return { ok: false, erreur: "longueur" };
-  if (memeNom(nom, autreCompte(compte)) || (autre !== undefined && memeNom(nom, autre))) {
+  const noms = autres === undefined ? [] : typeof autres === "string" ? [autres] : autres;
+  if (COMPTES.some((l) => l !== compte && memeNom(nom, l)) || noms.some((n) => memeNom(nom, n))) {
     return { ok: false, erreur: "doublon" };
   }
   return { ok: true, etiquette: nom };
@@ -45,15 +46,15 @@ export function validerEtiquette(brut: unknown, compte: Compte, autre?: string):
 
 /**
  * Les étiquettes du réglage `twinseat.accountLabels`, sans rien de douteux :
- * tout ce qui n'est pas un objet donne {} ; un nom invalide est retiré ; si A et B
- * portent le même nom, A garde le sien et B retombe sur sa lettre.
+ * tout ce qui n'est pas un objet donne {} ; un nom invalide est retiré ; si deux comptes
+ * portent le même nom, le premier dans l'ordre des lettres le garde, l'autre retombe sur sa lettre.
  */
 export function etiquettesValides(brut: unknown): Etiquettes {
   const resultat: Etiquettes = {};
   if (!brut || typeof brut !== "object" || Array.isArray(brut)) return resultat;
   for (const c of COMPTES) {
     const v = Object.prototype.hasOwnProperty.call(brut, c) ? (brut as Record<string, unknown>)[c] : undefined;
-    const r = validerEtiquette(v, c, resultat[autreCompte(c)]);
+    const r = validerEtiquette(v, c, Object.values(resultat) as string[]);
     if (r.ok) resultat[c] = r.etiquette;
   }
   return resultat;
