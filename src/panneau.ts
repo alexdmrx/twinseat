@@ -7,7 +7,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as vscode from "vscode";
-import { Compte, COMPTES, estCompte, estNumeroConversation, sousDossier } from "./chemins";
+import { Compte, COMPTES, comptesInstalles, estCompte, estNumeroConversation, sousDossier } from "./chemins";
 import { Etiquettes, libelle, titreCompte } from "./etiquettes";
 import { ageTexte, niveau, Niveau, nomPlan, phraseMaj, phraseRetour, pourcent } from "./format";
 import { infosCompte } from "./installation";
@@ -16,6 +16,7 @@ import { derniersQuotas, Fenetre } from "./quotas";
 import { cheminNote, commandesRelaisPresentes, estNomNote, listerNotes, NoteRelais } from "./relais";
 import { conversationsOuvertes, conversationsRecentes, conversationsVivantes } from "./registre";
 import { langue, t, textesWebview } from "./textes";
+import { versionTwinseat } from "./version";
 
 export interface Dependances {
   compteFenetre(): Compte;
@@ -68,6 +69,8 @@ export interface Etat {
   /** L'utilisateur a-t-il la commande /relais ? Sinon la section « Handoff notes » n'est pas montrée du tout. */
   relaisDispo: boolean;
   relais: NoteRelais[];
+  /** La version à cinq nombres (fichier VERSION), montrée en pied du panneau. */
+  version?: string;
 }
 
 /** Texte sûr dans du HTML (la page n'en reçoit que d'ici : tables de textes.ts). */
@@ -209,7 +212,7 @@ export class Panneau implements vscode.WebviewViewProvider {
     const maintenant = Date.now();
     const etatLanceur = this.deps.etatLanceur();
     const etiquettes = this.deps.etiquettes();
-    const infos = COMPTES.map((c) => ({ c, i: infosCompte(c) }));
+    const infos = comptesInstalles().map((c) => ({ c, i: infosCompte(c) }));
     const tousConnectes = infos.every((x) => x.i.connecte);
     let banniere: string | undefined;
     if (etatLanceur === "autre") {
@@ -249,13 +252,14 @@ export class Panneau implements vscode.WebviewViewProvider {
     return {
       banniere,
       peutActiver: etatLanceur === "libre" && tousConnectes,
-      libelles: { A: libelle("A", etiquettes), B: libelle("B", etiquettes) },
+      libelles: Object.fromEntries(COMPTES.map((c) => [c, libelle(c, etiquettes)])) as Record<Compte, string>,
       comptes,
       ouvertes: conversationsOuvertes(vivantes).map(ligne),
       recentes: dossier ? conversationsRecentes(dossier, vivantes).map(ligne) : [],
       aDossier: Boolean(dossier),
       relaisDispo,
       relais: dossier && relaisDispo ? listerNotes(dossier, 3) : [],
+      version: versionTwinseat(),
     };
   }
 
@@ -410,6 +414,7 @@ function rendre(e) {
   const bas = el('div', 'actions');
   bas.appendChild(bouton(tr('web.verifier'), { action: 'verifier' }, true));
   racine.appendChild(bas);
+  if (e.version) racine.appendChild(el('div', 'petit', tr('web.version', { version: e.version })));
 }
 window.addEventListener('message', (ev) => { if (ev.data && ev.data.type === 'etat') rendre(ev.data.etat); });
 vscode.postMessage({ action: 'pret' });

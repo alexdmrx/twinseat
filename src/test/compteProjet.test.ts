@@ -112,3 +112,15 @@ test("texteOrigine : trois sources, trois textes différents, aucune variable la
     for (const x of textes) assert.doesNotMatch(x, /\{\w+\}/);
   }
 });
+
+test("jusqu'à 10 comptes : le réglage ou la mémoire ne désigne qu'un compte installé sur cette machine", () => {
+  // Installé : C est pris, comme A et B.
+  assert.deepEqual(resoudreCompte("C", ETIQ, undefined, ["A", "B", "C"]), { compte: "C", source: "project-setting" });
+  assert.deepEqual(resoudreCompte(" j ", ETIQ, "B", ["A", "B", "J"]), { compte: "J", source: "project-setting" });
+  // Pas installé ici (dépôt partagé, autre machine) : ignoré et signalé, comme une valeur inconnue.
+  assert.deepEqual(resoudreCompte("D", ETIQ, "B", ["A", "B", "C"]), { compte: "B", source: "remembered", valeurIgnoree: "D" });
+  // Mémoire d'un compte dont le dossier a disparu : on retombe sur A, jamais sur un compte absent.
+  assert.deepEqual(resoudreCompte(undefined, ETIQ, "E", ["A", "B"]), { compte: "A", source: "default" });
+  // Sans liste : A et B seulement (le comportement d'avant).
+  assert.deepEqual(resoudreCompte("C", ETIQ, undefined), { compte: "A", source: "default", valeurIgnoree: "C" });
+});

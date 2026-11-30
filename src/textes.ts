@@ -149,6 +149,7 @@ export const en = {
   "diag.lanceur.absent": "Not installed ({chemin}).",
   "diag.lanceur.droits": "Installed but not executable ({chemin}).",
   "diag.lanceur.different": "Differs from the one bundled with Twinseat (older, or edited).",
+  "diag.lanceur.plusRecent": "Newer than the one bundled with this Twinseat (a more recent Twinseat installed it): left untouched. Update Twinseat.",
   "diag.lanceur.autre": "Something other than a regular file is at {chemin}: left untouched.",
   "diag.lanceur.source": "The launcher bundled with Twinseat can't be read: reinstall Twinseat.",
   "diag.reglage.notre": "Set to Twinseat's launcher.",
@@ -216,6 +217,7 @@ export const en = {
   "web.barreAria": "{nom}: {texte}",
   "web.renommer": "Rename",
   "web.verifier": "Check setup",
+  "web.version": "Twinseat {version}",
 };
 
 export type Cle = keyof typeof en;
@@ -348,6 +350,7 @@ export const fr: Record<Cle, string> = {
   "diag.lanceur.absent": "Pas installé ({chemin}).",
   "diag.lanceur.droits": "Installé mais pas exécutable ({chemin}).",
   "diag.lanceur.different": "Différent de celui livré avec Twinseat (plus ancien, ou modifié).",
+  "diag.lanceur.plusRecent": "Plus récent que celui livré avec ce Twinseat (un Twinseat plus récent l'a installé) : laissé tel quel. Mettez Twinseat à jour.",
   "diag.lanceur.autre": "Autre chose qu'un fichier ordinaire se trouve à {chemin} : laissé tel quel.",
   "diag.lanceur.source": "Le lanceur livré avec Twinseat est illisible : réinstallez Twinseat.",
   "diag.reglage.notre": "Réglé sur le lanceur de Twinseat.",
@@ -413,6 +416,7 @@ export const fr: Record<Cle, string> = {
   "web.barreAria": "{nom} : {texte}",
   "web.renommer": "Renommer",
   "web.verifier": "Vérifier l'installation",
+  "web.version": "Twinseat {version}",
 };
 
 export const TABLES: Record<Langue, Record<Cle, string>> = { en, fr };
@@ -468,6 +472,7 @@ export const CLES_WEBVIEW: readonly Cle[] = [
   "web.ouverte", "web.rouvrir", "web.reprendreSur", "web.ouvrir", "web.activer", "web.actualiser",
   "web.titreOuvertes", "web.aucuneOuverte", "web.titreRecentes", "web.aucunDossier", "web.aucuneRecente",
   "web.titreRelais", "web.aucuneNote", "web.barreAria", "web.renommer", "web.verifier",
+  "web.version",
 ];
 
 export function textesWebview(): Record<string, string> {

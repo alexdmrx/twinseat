@@ -90,7 +90,7 @@ test("étiquettesValides : garde les valides, retire les autres (jamais d'except
   assert.deepEqual(etiquettesValides({ A: "", B: "   " }), {});
   assert.deepEqual(etiquettesValides({ A: 3, B: null }), {});
   assert.deepEqual(etiquettesValides({ A: "x".repeat(25), B: "y".repeat(24) }), { B: "y".repeat(24) });
-  assert.deepEqual(etiquettesValides({ A: "work", C: "other", a: "lower" }), { A: "work" }); // clés inconnues ignorées
+  assert.deepEqual(etiquettesValides({ A: "work", K: "other", a: "lower" }), { A: "work" }); // clés inconnues ignorées (K : hors de A à J)
   assert.deepEqual(etiquettesValides(Object.create({ A: "hérité" })), {}); // pas de valeur héritée
 });
 
@@ -129,7 +129,7 @@ test("compteDepuisNom : étiquette (sans casse), lettre A/B, sinon rien", () => 
   assert.equal(compteDepuisNom("A", e), "A");
   assert.equal(compteDepuisNom("b", e), "B");
   assert.equal(compteDepuisNom("a", {}), "A");
-  for (const v of ["", "  ", "ghost", "AB", "C", "work2", 42, null, undefined, {}, ["A"], true]) {
+  for (const v of ["", "  ", "ghost", "AB", "K", "work2", 42, null, undefined, {}, ["A"], true]) {
     assert.equal(compteDepuisNom(v, e), undefined, JSON.stringify(v));
   }
   assert.equal(compteDepuisNom("work", {}), undefined); // sans étiquette, « work » n'est personne

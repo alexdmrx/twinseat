@@ -129,6 +129,18 @@ test("formule d'abonnement : « max » s'affiche « Max », « pro » « Pro » 
   assert.doesNotMatch(page, /^(max|pro)$/m);
 });
 
+test("pied du panneau : la version à cinq nombres du fichier VERSION", async () => {
+  definirLangue("en");
+  const { projet } = maison();
+  const p = panneau(projet);
+  const etat = await etatDe(p);
+  const attendue = fs.readFileSync(path.resolve(__dirname, "../..", "VERSION"), "utf8").trim();
+  assert.equal(etat.version, attendue);
+  assert.match(afficher(p, etat), new RegExp(`^Twinseat ${attendue.replace(/\./g, "\\.")}$`, "m"));
+  // Sans version lisible, pas de ligne du tout.
+  assert.doesNotMatch(afficher(p, { ...etat, version: undefined }), /^Twinseat /m);
+});
+
 test("sans la commande /relais : pas de section « Handoff notes », même s'il y a des notes dans le dossier", async () => {
   definirLangue("en");
   const { projet, home } = maison();

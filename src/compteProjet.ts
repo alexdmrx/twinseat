@@ -40,14 +40,21 @@ function apercu(v: unknown): string {
  * @param reglage valeur brute de `twinseat.account` pour le dossier (n'importe quoi)
  * @param etiquettes étiquettes valides (voir `etiquettesValides`)
  * @param memoire compte mémorisé pour ce projet, s'il y en a un
+ * @param installes comptes de cette machine (`comptesInstalles`) : un compte qui n'y est pas ne désigne personne
  */
-export function resoudreCompte(reglage: unknown, etiquettes: Etiquettes, memoire: Compte | undefined): ResolutionCompte {
+export function resoudreCompte(
+  reglage: unknown,
+  etiquettes: Etiquettes,
+  memoire: Compte | undefined,
+  installes: readonly Compte[] = ["A", "B"],
+): ResolutionCompte {
   const absent = reglage === undefined || reglage === null || (typeof reglage === "string" && reglage.trim() === "");
   if (!absent) {
     const compte = compteDepuisNom(reglage, etiquettes);
-    if (compte) return { compte, source: "project-setting" };
+    if (compte && installes.includes(compte)) return { compte, source: "project-setting" };
   }
-  const base: ResolutionCompte = memoire ? { compte: memoire, source: "remembered" } : { compte: "A", source: "default" };
+  const base: ResolutionCompte =
+    memoire && installes.includes(memoire) ? { compte: memoire, source: "remembered" } : { compte: "A", source: "default" };
   return absent ? base : { ...base, valeurIgnoree: apercu(reglage) };
 }
 

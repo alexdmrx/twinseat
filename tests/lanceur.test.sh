@@ -187,6 +187,41 @@ else
   verifie "sans uuidgen : un autre numéro au lancement suivant" "different" "$([ -n "$id7" ] && [ "$id7" != "$id6" ] && echo different)"
 fi
 
+# --- Jusqu'à 10 comptes (C à J), chantier du 30/11/2026 ---------------------
+mkdir -p "$B/C" "$B/J"
+
+# J1. Fenêtre sur C (dossier présent) → C, noté C au registre.
+s=$(lance CLAUDE_COMPTE_FENETRE=C sh "$LANCEUR" "$FAUX" --output-format stream-json)
+verifie "fenêtre C → C" "DIR=$B/C COMPTE=C" "$s"
+idc=$(printf '%s' "$s" | sed -n 's/.*--session-id=\([0-9a-f-]*\).*/\1/p')
+verifie "registre noté C" "C" "$(cat "$B/registre/$idc" 2>/dev/null)"
+
+# J2. Reprise de la conversation de C depuis une fenêtre A → reste sur C.
+s=$(lance CLAUDE_COMPTE_FENETRE=A sh "$LANCEUR" "$FAUX" --output-format stream-json "--resume=$idc")
+verifie "reprise de C depuis A → reste sur C" "DIR=$B/C COMPTE=C" "$s"
+
+# J3. Mémoire du projet sur J (sans fenêtre) → J.
+dossier=$(printf '%s' "$T/projet" | tr -c 'A-Za-z0-9' '-')
+printf 'J\n' > "$B/projets/$dossier"
+s=$(lance sh "$LANCEUR" "$FAUX" --output-format stream-json)
+verifie "mémoire du projet → J" "DIR=$B/J COMPTE=J" "$s"
+rm -f "$B/projets/$dossier"
+
+# J4. Lettre hors liste ou minuscule (fenêtre, registre) → comme avant : A.
+for x in K c Z "C/.." ".."; do
+  s=$(lance CLAUDE_COMPTE_FENETRE="$x" sh "$LANCEUR" "$FAUX" --output-format stream-json)
+  verifie "fenêtre « $x » → A" "DIR=$B/A COMPTE=A" "$s"
+done
+idk="0000aaaa-0000-0000-0000-000000000011"
+printf 'K\n' > "$B/registre/$idk"
+s=$(lance CLAUDE_COMPTE_FENETRE=B sh "$LANCEUR" "$FAUX" --output-format stream-json "--resume=$idk")
+verifie "registre « K » → compte de la fenêtre (B)" "DIR=$B/B COMPTE=B" "$s"
+
+# J5. Fenêtre sur D sans dossier : Claude tel quel (la même règle que A ou B sans dossier).
+s=$(lance CLAUDE_COMPTE_FENETRE=D sh "$LANCEUR" "$FAUX" --output-format stream-json)
+verifie "fenêtre D sans dossier → tel quel" "DIR=aucun" "$s"
+absent "fenêtre D sans dossier : jamais sur un autre compte" "COMPTE=" "$(printf '%s' "$s" | grep -o 'COMPTE=[A-J]')"
+
 # 16. Sans dossier des comptes : Claude tel quel.
 rm -rf "$B"
 s=$(lance sh "$LANCEUR" "$FAUX" --output-format stream-json)

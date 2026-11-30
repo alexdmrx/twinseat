@@ -2,7 +2,7 @@
 // d'extensions (une par fenêtre), mémoire par projet, terminaux, menu.
 import * as os from "node:os";
 import * as vscode from "vscode";
-import { cheminLanceur, Compte, COMPTES, dossierCompte } from "./chemins";
+import { cheminLanceur, Compte, comptesInstalles, dossierCompte } from "./chemins";
 import { ResolutionCompte, resoudreCompte } from "./compteProjet";
 import { libelle, titreCompte } from "./etiquettes";
 import { libelleQuota } from "./format";
@@ -43,7 +43,7 @@ export function resolutionProjet(): ResolutionCompte {
   } catch {
     memoire = undefined;
   }
-  return resoudreCompte(reglageProjet(), etiquettesActuelles(), memoire);
+  return resoudreCompte(reglageProjet(), etiquettesActuelles(), memoire, comptesInstalles());
 }
 
 const PAR_DEFAUT: ResolutionCompte = { compte: "A", source: "default" };
@@ -165,7 +165,7 @@ interface Choix extends vscode.QuickPickItem {
 /** Menu du compte de cette fenêtre. Fermer le menu = rien ne change. */
 export async function demanderCompte(): Promise<void> {
   const e = etiquettesActuelles();
-  const items: Choix[] = COMPTES.map((c) => ({
+  const items: Choix[] = comptesInstalles().map((c) => ({
     label: `${c === courant ? "$(check) " : ""}${titreCompte(c, e)}`,
     description: texteSurOptionnel(infosCompte(c).email, 100),
     detail: libelleQuota(derniersQuotas(c)),

@@ -1,8 +1,10 @@
 #!/bin/sh
-# Lanceur Twinseat.
+# twinseat-lanceur-version: 2
+# Lanceur Twinseat. (Le numéro ci-dessus monte à chaque changement : l'extension ne remplace
+# jamais un lanceur plus récent que le sien.)
 # L'extension Claude Code l'appelle à chaque démarrage de Claude :
 #   lanceur <binaire-claude> <arguments...>
-# Il choisit le compte (A ou B), puis lance Claude avec CLAUDE_CONFIG_DIR.
+# Il choisit le compte (une lettre de A à J), puis lance Claude avec CLAUDE_CONFIG_DIR.
 #
 # Ordre de choix :
 #   1. conversation reprise (--resume=<id>) déjà notée au registre → son compte ;
@@ -64,16 +66,17 @@ lire_registre() {
 # La conversation reprise (ou copiée) d'abord : une copie garde le compte de
 # l'originale.
 compte=$(lire_registre "$id_reprise")
-case "$compte" in A|B) ;; *) compte=$(lire_registre "$id_neuf") ;; esac
-case "$compte" in A|B) ;; *) compte="${CLAUDE_COMPTE_FENETRE:-}" ;; esac
+# Les lettres sont écrites une à une : une plage [A-J] dépend de la langue du système.
+case "$compte" in A|B|C|D|E|F|G|H|I|J) ;; *) compte=$(lire_registre "$id_neuf") ;; esac
+case "$compte" in A|B|C|D|E|F|G|H|I|J) ;; *) compte="${CLAUDE_COMPTE_FENETRE:-}" ;; esac
 case "$compte" in
-  A|B) ;;
+  A|B|C|D|E|F|G|H|I|J) ;;
   *)
     dossier=$(printf '%s' "$PWD" | LC_ALL=C tr -c 'A-Za-z0-9' '-')
     [ -f "$BASE/projets/$dossier" ] && compte=$(head -c 1 "$BASE/projets/$dossier" 2>/dev/null)
     ;;
 esac
-case "$compte" in A|B) ;; *) compte="A" ;; esac
+case "$compte" in A|B|C|D|E|F|G|H|I|J) ;; *) compte="A" ;; esac
 
 # Dossier du compte absent : Claude tel quel plutôt que rien.
 if [ ! -d "$BASE/$compte" ]; then

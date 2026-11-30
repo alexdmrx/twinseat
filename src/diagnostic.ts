@@ -19,8 +19,8 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { base, cheminLanceur, Compte, COMPTES, dossierCompte, sousDossier } from "./chemins";
-import { copierLanceur, DOSSIERS_PARTAGES, FICHIERS_PARTAGES, infosCompte, installer } from "./installation";
+import { base, cheminLanceur, Compte, comptesInstalles, dossierCompte, sousDossier } from "./chemins";
+import { copierLanceur, DOSSIERS_PARTAGES, FICHIERS_PARTAGES, infosCompte, installer, versionLanceur } from "./installation";
 import { plateformeSupportee } from "./plateforme";
 import { Cle, Langue, langue as langueCourante, traduire, Variables } from "./textes";
 
@@ -196,6 +196,10 @@ function verifierLanceur(c: Contexte): Verification {
   }
   // Un dossier, un lien, un fichier illisible : pas à nous de le remplacer.
   if (!actuel) return fait(c, "lanceur", "fail", false, c.tr("diag.lanceur.autre", { chemin }));
+  // Posé par un Twinseat plus récent : le remplacer le ferait reculer (copierLanceur s'y refuse aussi).
+  if (versionLanceur(actuel.toString("utf8")) > versionLanceur(source.toString("utf8"))) {
+    return fait(c, "lanceur", "warn", false, c.tr("diag.lanceur.plusRecent"));
+  }
   let executable = true;
   try {
     fs.accessSync(dest, fs.constants.X_OK);
@@ -314,7 +318,7 @@ export function verifier(e: EntreesDiagnostic): Verification[] {
     proteger("claude", () => verifierClaude(c)),
     proteger("lanceur", () => verifierLanceur(c)),
     proteger("reglage", () => verifierReglage(c)),
-    ...COMPTES.flatMap((compte) => [
+    ...comptesInstalles(e.home).flatMap((compte) => [
       proteger(`compte.${compte}.dossier`, () => verifierDossier(c, compte)),
       proteger(`compte.${compte}.fiche`, () => verifierFiche(c, compte)),
       proteger(`compte.${compte}.connecte`, () => verifierConnecte(c, compte)),
@@ -381,11 +385,11 @@ export function reparer(e: EntreesDiagnostic): ResultatReparation {
 
   // Dossiers et liens manquants : l'installateur, idempotent. `lier` laisse en l'état tout ce qui
   // gêne (vrai fichier, lien ailleurs) ; le lanceur a déjà été traité ci-dessus.
-  const installation = [...aFaire].some((id) => /^compte\.[AB]\.(dossier|liens)$/.test(id) || id === "registre");
+  const installation = [...aFaire].some((id) => /^compte\.[A-J]\.(dossier|liens)$/.test(id) || id === "registre");
   if (installation) essayer("installation", () => void installer(e.lanceurInclus, e.home, { lanceur: false }));
 
   // Droits de .claude.json, relus juste avant : seulement un fichier ordinaire (chmod suivrait un lien).
-  for (const compte of COMPTES) {
+  for (const compte of comptesInstalles(e.home)) {
     if (!aFaire.has(`compte.${compte}.fiche`)) continue;
     essayer(`droits-${compte}`, () => {
       const f = path.join(dossierCompte(compte, e.home), ".claude.json");

@@ -3,7 +3,7 @@ import * as os from "node:os";
 import * as vscode from "vscode";
 import { proposerAlias } from "./alias";
 import { alerteContexte, alerteQuota, Alerte } from "./alertes";
-import { cheminLanceur, Compte, COMPTES, autreCompte, dossierCompte, estCompte, estNumeroConversation, sousDossier } from "./chemins";
+import { cheminLanceur, Compte, COMPTES, autreCompte, comptesInstalles, dossierCompte, estCompte, estNumeroConversation, sousDossier } from "./chemins";
 import { ResolutionCompte, texteOrigine } from "./compteProjet";
 import { ID_EXTENSION_CLAUDE, trouverBinaireClaude } from "./diagnostic";
 import { libelle, messageErreur, titreCompte, validerEtiquette } from "./etiquettes";
@@ -34,7 +34,8 @@ function binaireClaude(): string | undefined {
 }
 
 const entreGuillemets = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
-const deuxConnectes = () => COMPTES.every((c) => infosCompte(c).connecte);
+// Le lanceur s'active quand A et B sont connectés, comme avant ; C à J n'y changent rien.
+const deuxConnectes = () => (["A", "B"] as const).every((c) => infosCompte(c).connecte);
 
 /**
  * Plateforme non prise en charge (Windows…) : un seul message, le même texte dans le panneau,
@@ -106,7 +107,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const e = etiquettesActuelles();
     barre.text = tSur("barre.texte", { compte: libelle(compteFenetre(), e) });
     barre.tooltip = [
-      ...COMPTES.map((c) => `${titreCompte(c, e)} — ${libelleQuota(derniersQuotas(c))}`),
+      ...comptesInstalles().map((c) => `${titreCompte(c, e)} — ${libelleQuota(derniersQuotas(c))}`),
       texteOrigine(resolutionProjet(), compteFenetre(), e),
       t("barre.infobulle"),
     ].join("\n");
@@ -154,7 +155,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // --- Quotas et alerte -----------------------------------------------------
   let releveEnCours = false;
-  const dernierEchec: Record<Compte, number> = { A: 0, B: 0 };
+  const dernierEchec = Object.fromEntries(COMPTES.map((c) => [c, 0])) as Record<Compte, number>;
   const alertes = new Set<string>();
 
   const copierRelais = async (): Promise<void> => {
@@ -189,7 +190,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const relever = async (force: boolean): Promise<void> => {
     if (releveEnCours) return;
-    const comptes = COMPTES.filter((c) => infosCompte(c).connecte);
+    const comptes = comptesInstalles().filter((c) => infosCompte(c).connecte);
     if (!comptes.length) return;
     const maintenant = Date.now();
     if (!force) {
@@ -344,7 +345,7 @@ export function activate(context: vscode.ExtensionContext): void {
     let c: Compte | undefined = estCompte(arg) ? arg : undefined;
     if (!c) {
       const p = await vscode.window.showQuickPick(
-        COMPTES.map((x) => ({ label: titreCompte(x, e), description: texteSurOptionnel(infosCompte(x).email, 100), compte: x })),
+        comptesInstalles().map((x) => ({ label: titreCompte(x, e), description: texteSurOptionnel(infosCompte(x).email, 100), compte: x })),
         { title: t("nommer.titre"), placeHolder: t("nommer.choisir") },
       );
       c = p?.compte;
@@ -420,7 +421,7 @@ export function activate(context: vscode.ExtensionContext): void {
     let c: Compte | undefined = estCompte(arg) ? arg : undefined;
     if (!c) {
       const p = await vscode.window.showQuickPick(
-        COMPTES.map((x) => ({ label: titreCompte(x, etiquettesActuelles()), description: texteSurOptionnel(infosCompte(x).email, 100), compte: x })),
+        comptesInstalles().map((x) => ({ label: titreCompte(x, etiquettesActuelles()), description: texteSurOptionnel(infosCompte(x).email, 100), compte: x })),
         { title: t("connecter.titre") },
       );
       c = p?.compte;

@@ -1,13 +1,30 @@
 // Chemins de la base commune et des comptes. Aucun import de vscode :
 // ce module est testable avec node seul.
+import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 
-export type Compte = "A" | "B";
-export const COMPTES: readonly Compte[] = ["A", "B"];
+/** Jusqu'à 10 comptes : A et B (toujours là), puis C à J, créés à la demande. */
+export type Compte = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J";
+export const COMPTES: readonly Compte[] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
 
 export function estCompte(v: unknown): v is Compte {
-  return v === "A" || v === "B";
+  return typeof v === "string" && (COMPTES as readonly string[]).includes(v);
+}
+
+/**
+ * Les comptes de cette machine : A et B toujours (comme avant), puis chaque lettre de C à J dont le
+ * dossier existe (un vrai dossier : ni fichier ni lien). Dans l'ordre des lettres.
+ */
+export function comptesInstalles(home = os.homedir()): Compte[] {
+  return COMPTES.filter((c) => {
+    if (c === "A" || c === "B") return true;
+    try {
+      return fs.lstatSync(dossierCompte(c, home)).isDirectory();
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function autreCompte(c: Compte): Compte {

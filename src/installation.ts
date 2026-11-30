@@ -3,7 +3,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { base, COMPTES, dossierCompte, racineComptes, sousDossier, cheminLanceur } from "./chemins";
+import { base, Compte, comptesInstalles, dossierCompte, racineComptes, sousDossier, cheminLanceur } from "./chemins";
 
 /** Fichiers partagés (lien même si la cible n'existe pas encore). */
 export const FICHIERS_PARTAGES = ["settings.json", "CLAUDE.md", "history.jsonl", "launch.json"] as const;
@@ -81,7 +81,7 @@ export function installer(lanceurSource: string, home = os.homedir(), options: {
   for (const nom of DOSSIERS_PARTAGES) fs.mkdirSync(path.join(b, nom), { recursive: true });
 
   const globale = lireJson(path.join(home, ".claude.json"));
-  for (const c of COMPTES) {
+  for (const c of comptesInstalles(home)) {
     const dc = dossierCompte(c, home);
     fs.mkdirSync(dc, { recursive: true });
     for (const nom of [...FICHIERS_PARTAGES, ...DOSSIERS_PARTAGES]) lier(path.join(b, nom), path.join(dc, nom), rapport);
@@ -95,13 +95,24 @@ export function installer(lanceurSource: string, home = os.homedir(), options: {
   return rapport;
 }
 
-/** Copie le lanceur à jour dans ~/.claude/comptes/bin (écriture atomique) et le rend exécutable. */
+/** Numéro d'un lanceur (ligne « # twinseat-lanceur-version: N ») ; sans marqueur : 1 (Twinseat 0.3 et avant). */
+export function versionLanceur(texte: string): number {
+  const m = /^# twinseat-lanceur-version: (\d+)$/m.exec(texte);
+  return m ? Number(m[1]) : 1;
+}
+
+/**
+ * Copie le lanceur à jour dans ~/.claude/comptes/bin (écriture atomique) et le rend exécutable.
+ * Jamais par-dessus un lanceur plus récent : une autre installation de Twinseat, plus à jour, l'a posé,
+ * et un lanceur plus ancien enverrait les comptes qu'il ne connaît pas sur A.
+ */
 export function copierLanceur(source: string, home: string, rapport: Rapport): void {
   const dest = cheminLanceur(home);
   // Le dossier bin/ a pu disparaître (nettoyage à la main) : la réparation doit pouvoir le recréer.
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const neuf = fs.readFileSync(source);
   const actuel = existe(dest) ? fs.readFileSync(dest) : undefined;
+  if (actuel && versionLanceur(actuel.toString("utf8")) > versionLanceur(neuf.toString("utf8"))) return;
   if (!actuel || !actuel.equals(neuf)) {
     // Écriture atomique : Claude peut lancer le lanceur à tout instant.
     const tmp = `${dest}.${process.pid}.tmp`;
@@ -122,7 +133,7 @@ export function lireJson(fichier: string): Record<string, unknown> | undefined {
 }
 
 /** Le compte est-il connecté ? (fiche avec un oauthAccount) */
-export function infosCompte(c: "A" | "B", home = os.homedir()): { connecte: boolean; email?: string } {
+export function infosCompte(c: Compte, home = os.homedir()): { connecte: boolean; email?: string } {
   const fiche = lireJson(path.join(dossierCompte(c, home), ".claude.json"));
   const oauth = fiche?.oauthAccount as { emailAddress?: unknown } | undefined;
   const email = typeof oauth?.emailAddress === "string" ? oauth.emailAddress : undefined;

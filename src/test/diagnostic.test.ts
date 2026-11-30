@@ -4,11 +4,11 @@ import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { base, cheminLanceur, COMPTES, dossierCompte, sousDossier } from "../chemins";
+import { base, cheminLanceur, dossierCompte, sousDossier } from "../chemins";
 import {
   anonymiser, construireRapport, EntreesDiagnostic, etatReglage, nomVerification, reparables, reparer, resumeTexte, trouverBinaireClaude, verifier, Verification,
 } from "../diagnostic";
-import { copierLanceur, DOSSIERS_PARTAGES, FICHIERS_PARTAGES, installer } from "../installation";
+import { copierLanceur, DOSSIERS_PARTAGES, FICHIERS_PARTAGES, installer, versionLanceur } from "../installation";
 import { en, fr } from "../textes";
 
 const LANCEUR = path.resolve(__dirname, "../../resources/lanceur.sh");
@@ -70,7 +70,7 @@ function photo(racine: string): Map<string, string> {
 
 const IDS_ATTENDUS = [
   "plateforme", "claude", "lanceur", "reglage",
-  ...COMPTES.flatMap((c) => ["dossier", "fiche", "connecte", "liens"].map((x) => `compte.${c}.${x}`)),
+  ...["A", "B"].flatMap((c) => ["dossier", "fiche", "connecte", "liens"].map((x) => `compte.${c}.${x}`)),
   "registre",
 ];
 
@@ -558,4 +558,52 @@ test("rapport sans l'extension Claude Code : le dit, sans planter", () => {
   const home = installee();
   const rapport = construireRapport(entrees(home, { versions: { twinseat: "0.3.0", vscode: "1.94.2", claudeCode: undefined } }));
   assert.match(rapport, /not installed/);
+});
+
+// --- Jusqu'à 10 comptes : le lanceur porte une version et ne recule jamais (pré-mortem G5) ---
+
+/** Une copie du lanceur livré dont le marqueur de version vaut `v` (sans marqueur si `v` est undefined). */
+function lanceurVersion(dossier: string, v: number | undefined): string {
+  const f = path.join(dossier, `lanceur-v${v ?? "sans"}.sh`);
+  const sans = fs.readFileSync(LANCEUR, "utf8").replace(/^# twinseat-lanceur-version: \d+\n/m, "");
+  fs.writeFileSync(f, v === undefined ? sans : sans.replace(/^#!\/bin\/sh\n/, `#!/bin/sh\n# twinseat-lanceur-version: ${v}\n`), { mode: 0o755 });
+  return f;
+}
+
+test("le lanceur livré porte un marqueur de version, au moins 2 (le premier à connaître C à J)", () => {
+  assert.ok((versionLanceur(fs.readFileSync(LANCEUR, "utf8")) ?? 0) >= 2);
+  assert.equal(versionLanceur("#!/bin/sh\necho\n"), 1, "sans marqueur : la version 1 (Twinseat 0.3 et avant)");
+  assert.equal(versionLanceur("#!/bin/sh\n# twinseat-lanceur-version: 12\n"), 12);
+});
+
+test("copierLanceur : un lanceur plus récent n'est jamais remplacé par un plus ancien ; un plus ancien est remplacé", () => {
+  const home = installee();
+  const dest = cheminLanceur(home);
+  const ancien = lanceurVersion(home, undefined);
+  const recent = lanceurVersion(home, 99);
+
+  // Une autre installation, plus ancienne, voudrait remettre son lanceur : il reste celui de la version 99.
+  copierLanceur(recent, home, { crees: [], conflits: [] });
+  assert.equal(sha(dest), sha(recent));
+  const rapport = { crees: [] as string[], conflits: [] as string[] };
+  copierLanceur(ancien, home, rapport);
+  assert.equal(sha(dest), sha(recent), "jamais rétrogradé");
+  assert.deepEqual(rapport.crees, []);
+
+  // Le livré (version 2 ou plus) remplace celui sans marqueur (0.3.0 et avant).
+  fs.copyFileSync(ancien, dest);
+  copierLanceur(LANCEUR, home, { crees: [], conflits: [] });
+  assert.equal(sha(dest), sha(LANCEUR));
+});
+
+test("diagnostic : un lanceur plus récent que l'extension est signalé, pas réparable, et « réparer » n'y touche pas", () => {
+  const home = installee();
+  const dest = cheminLanceur(home);
+  fs.copyFileSync(lanceurVersion(home, 99), dest);
+  const avant = sha(dest);
+  const l = par(verifier(entrees(home)), "lanceur");
+  assert.deepEqual([l.statut, l.reparable], ["warn", false]);
+  assert.match(l.detail, /newer/i);
+  reparer(entrees(home));
+  assert.equal(sha(dest), avant);
 });

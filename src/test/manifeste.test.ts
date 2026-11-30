@@ -98,8 +98,9 @@ test("workflows GitHub : chaque action est épinglée sur un commit (40 caractè
   assert.ok(actions >= 4, `${actions} actions vérifiées`);
 });
 
-test("les emplacements restent A et B : identifiants internes inchangés", () => {
+// Seul test A/B modifié par le chantier « jusqu'à 10 comptes » (30/11/2026) : A et B restent les deux premiers.
+test("emplacements : A et B en tête, identifiants internes inchangés, puis C à J", () => {
   const ids = (pkg.contributes.commands as { command: string }[]).map((c) => c.command);
   for (const id of ["claudeComptes.bulleA", "claudeComptes.bulleB", "claudeComptes.choisirCompte"]) assert.ok(ids.includes(id), id);
-  assert.match(lire("src/chemins.ts"), /COMPTES: readonly Compte\[\] = \["A", "B"\]/);
+  assert.match(lire("src/chemins.ts"), /COMPTES: readonly Compte\[\] = \["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"\]/);
 });
