@@ -23,7 +23,11 @@ The names and flags Twinseat's code depends on are re-checked for presence every
 
 ## The registry
 
-`~/.claude/comptes/registre/<conversation id>` holds a single character, `A` or `B`.
+`~/.claude/comptes/registre/<conversation id>` holds a single character, a letter from `A` to `J`. The same one-letter format is used by project memory (`comptes/projets/`) and by the account folders (`comptes/<letter>`), so going from two accounts to ten needed no migration.
+
+- **Which letters exist.** A and B always; C to J once their folder exists (**Add an account** creates it). A hidden account (`twinseat.hiddenAccounts`) keeps its folder, so its conversations still resume on it.
+- **The launcher spells the letters out** (`A|B|C|…|J`) instead of a `[A-J]` range, whose meaning depends on the system's locale. Any other value falls back as before (window, project memory, then `A`).
+- **The launcher is versioned.** Its second line is `# twinseat-lanceur-version: N`. Twinseat never replaces a launcher with a higher number: an older launcher would send accounts it doesn't know to `A`.
 
 - **Who writes it.** The launcher creates an entry when a conversation starts, and never overwrites one. A conversation started before the extension existed takes the account it is first resumed with.
 - **Copies.** A fork (`--fork-session`) inherits the account of the original.

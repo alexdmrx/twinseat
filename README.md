@@ -1,8 +1,8 @@
 # Twinseat
 
-**Your work and personal Claude Code accounts, side by side in VS Code.**
+**Your work, client and personal Claude Code accounts, side by side in VS Code.**
 
-Each VS Code window runs on its own Claude Code account, and the account follows the project: pin it once in `.vscode/settings.json` and every window you open on that project uses it. One panel shows both accounts' usage. For macOS and Linux; Linux is tested in CI, and desktop reports are welcome.
+Each VS Code window runs on its own Claude Code account, and the account follows the project: pin it once in `.vscode/settings.json` and every window you open on that project uses it. One panel shows each account's usage. For macOS and Linux; Linux is tested in CI, and desktop reports are welcome.
 
 [![tests](https://github.com/alexdmrx/twinseat/actions/workflows/test.yml/badge.svg)](https://github.com/alexdmrx/twinseat/actions/workflows/test.yml)
 [![compatibility with the latest Claude Code](https://github.com/alexdmrx/twinseat/actions/workflows/compat.yml/badge.svg)](https://github.com/alexdmrx/twinseat/actions/workflows/compat.yml)
@@ -28,7 +28,7 @@ Twinseat makes the account a property of the window and of the project, so each 
 ## Requirements
 
 - **The editor:** VS Code 1.94 or later, with Anthropic's Claude Code extension.
-- **The accounts:** two Claude accounts that can use Claude Code.
+- **The accounts:** two or more Claude accounts that can use Claude Code (up to ten).
 - **The system:** macOS or Linux.
 
 ## Features
@@ -41,14 +41,15 @@ Twinseat makes the account a property of the window and of the project, so each 
   ```
 
   It can be committed in the repo. A project without a pin reopens on the account you last chose for it. You're only asked until you've chosen once.
-- **Two accounts at the same time.** One window on `work`, another on `personal`, both running.
+- **Several accounts at the same time.** One window on `work`, another on `personal`, a third on `client`, all running.
   - **Conversations stay on their account.** They reopen on it after a reload, a crash or a restart.
-  - **Moving one is a click.** “Resume on personal” moves a conversation to the other account with its full history.
-- **Accounts with names.** `work` and `personal` (or whatever you choose) appear in the panel, the status bar, the menus and the notifications, instead of “A” and “B”.
-- **Both accounts' usage in one panel.** It shows the 5-hour and weekly limits of each account and when they reset. Claude Code itself fetches the figures; no message is sent.
+  - **Moving one is a click.** “Resume on personal” moves a conversation to another account with its full history.
+- **Up to 10 accounts.** A and B are there from the start. **Twinseat: Add an account…** adds C, D… up to J, each with its own sign-in. **Twinseat: Hide an account…** takes one out of the panel and menus without deleting anything: its conversations still reopen on it.
+- **Accounts with names.** `work`, `personal`, `client` (or whatever you choose) appear in the panel, the status bar, the menus and the notifications, instead of their letters.
+- **Every account's usage in one panel.** It shows the 5-hour and weekly limits of each account and when they reset. Claude Code itself fetches the figures; no message is sent. Accounts you aren't using are checked at most once an hour.
 - **Safe by design:**
   - Twinseat never reads, stores or forwards your login tokens; each account signs in through Claude Code's own `claude auth login`.
-  - **Twinseat: Check and Repair Setup** checks 13 things and fixes only what is safe to fix.
+  - **Twinseat: Check and Repair Setup** checks 13 things (4 more per added account) and fixes only what is safe to fix.
   - **Twinseat: Copy Diagnostics** gives you a report with no email, account name, conversation or token.
   - Uninstalling removes Twinseat's launcher setting from your editor's user settings when the editor next restarts.
 - **Kept honest by CI.** The whole test suite runs on macOS and Linux. A nightly job also checks that the settings, commands, flags and internal names Twinseat relies on are still present in the latest Claude Code release.
@@ -56,10 +57,10 @@ Twinseat makes the account a property of the window and of the project, so each 
 ## Quick start
 
 1. Install Twinseat. The **Twinseat** panel appears in the activity bar.
-2. Click **Sign in** on each of the two account cards. A terminal runs `claude auth login` for that account only.
+2. Click **Sign in** on the two account cards, A and B. A terminal runs `claude auth login` for that account only.
 3. Click **Enable** in the panel, or reload the window.
 
-Then use **Rename** on each card to call the accounts `work` and `personal`. Open a project and run **Twinseat: Pin this project to the current account**.
+Then use **Rename** on each card to call the accounts `work` and `personal`. Open a project and run **Twinseat: Pin this project to the current account**. Need a third account, for a client? Click **Add account** in the panel.
 
 ## Status
 
@@ -73,9 +74,10 @@ Then use **Rename** on each card to call the accounts `work` and `personal`. Ope
   - diagnostics.
 
   It also runs 174 unit tests and 17 launcher scenarios (16 on macOS) on macOS and Linux.
+- **Up to 10 accounts** is on `main`, not yet released. It is covered by the unit tests and launcher scenarios on macOS and Linux.
 - **Linux** is covered by CI, but not yet tried on a Linux desktop. Reports are welcome.
 - **Not affiliated with Anthropic.** Use your accounts within [Anthropic's terms](https://www.anthropic.com/legal).
-- **Twinseat adds no capacity.** Each account keeps its own plan and limits, every conversation runs on exactly one account, and usage is never pooled or transferred between accounts.
+- **Twinseat does not give you more usage.** It is for keeping separate accounts apart. Each account keeps its own plan and limits, every conversation runs on exactly one account, usage is never pooled or transferred between accounts, and Twinseat never switches accounts for you: when an account nears a limit, it tells you, and you choose.
 
 ## Similar projects
 
@@ -83,13 +85,13 @@ As of November 10, 2026, from each project's own README or Marketplace page:
 
 | | Platforms | Accounts | Scope | Login tokens |
 |---|---|---|---|---|
-| **Twinseat** | macOS, Linux | 2, named | per window; follows the project | never read |
+| **Twinseat** | macOS, Linux | up to 10, named | per window; follows the project | never read |
 | [Many Hats for Claude Code](https://github.com/ryankkhalil19/many-hats) | macOS | several | per tab | never read |
 | [Claude Parallel Accounts](https://github.com/DercasDrol/claude-parallel-profiles) | Linux, WSL, Remote SSH | several | per window | a local copy per window, never sent |
 | [Claude Code Account Switch](https://marketplace.visualstudio.com/items?itemName=NOLANSARL.claude-code-account-switch) | macOS | several | rules per folder | read and refreshed to show usage |
 
-- **If you need more than two accounts, or a different account per tab,** [Many Hats](https://github.com/ryankkhalil19/many-hats) is a good fit.
-- **Twinseat is built for the pair:** work and personal, each project on its own account, on macOS or Linux.
+- **If you need a different account per tab,** [Many Hats](https://github.com/ryankkhalil19/many-hats) is a good fit.
+- **Twinseat is built for separate accounts:** work, clients and personal, each project on its own account, on macOS or Linux.
 
 ## How it works
 
@@ -111,7 +113,7 @@ flowchart LR
    4. otherwise the first account.
 
    It then runs `claude` with `CLAUDE_CONFIG_DIR` pointing at that account's folder. For a new conversation it adds `--session-id=<uuid>`, so the registry knows the account before Claude starts.
-3. **One setup, two identities.** Each account folder links to `~/.claude` for settings, `CLAUDE.md`, history, projects, skills, commands and plugins. Each account keeps its own `.claude.json` (identity) and its credentials:
+3. **One setup, several identities.** Each account folder links to `~/.claude` for settings, `CLAUDE.md`, history, projects, skills, commands and plugins. Each account keeps its own `.claude.json` (identity) and its credentials:
    - on macOS, Claude Code keeps them in the keychain, one entry per folder;
    - on Linux, in the account's folder.
 4. **Usage comes from Claude Code itself.** A short-lived `claude -p --input-format stream-json` receives a `get_usage` control request: no prompt, no MCP servers, no hooks.
@@ -122,11 +124,11 @@ The Claude Code facts this design depends on, and the pitfalls found along the w
 
 | Where | What | When |
 |---|---|---|
-| `~/.claude/comptes/` | The two account folders (symlinks plus their own `.claude.json`), `bin/lanceur`, the registry, project memory, usage cache, a launch log (time, account, mode, conversation ID; never any content) | First activation |
+| `~/.claude/comptes/` | The account folders (A and B, plus C to J if you add them: symlinks plus their own `.claude.json`), `bin/lanceur`, the registry, project memory, usage cache, a launch log (time, account, mode, conversation ID; never any content) | First activation; **Add an account** for C to J |
 | `.claude.json` of each account | Seeded once from `~/.claude.json`: UI flags, trusted projects and MCP server definitions (which may contain API keys), never your identity; written with mode 600 | First activation |
 | `~/.claude/` | Creates any missing shared folder, empty, so the links resolve | First activation |
 | Integrated terminals | `CLAUDE_CONFIG_DIR` set to the window's account, so `claude` typed in the terminal uses the same account | While Twinseat is enabled |
-| Editor user settings | `claudeCode.claudeProcessWrapper` → the launcher. Never replaces another program's wrapper | **Enable**, or at startup once both accounts are signed in (unless you ran **Disable everything**) |
+| Editor user settings | `claudeCode.claudeProcessWrapper` → the launcher. Never replaces another program's wrapper | **Enable**, or at startup once accounts A and B are signed in (unless you ran **Disable everything**) |
 | `~/.zshrc`, `~/.bashrc` or an existing `~/.bash_profile` | The `claude-a` / `claude-b` aliases | Only if you run **Twinseat: Add claude-a / claude-b shell aliases**, after confirming |
 
 Outside `~/.claude/comptes`, nothing is moved or deleted.
@@ -135,8 +137,9 @@ Outside `~/.claude/comptes`, nothing is moved or deleted.
 
 | Setting | Scope | What it does |
 |---|---|---|
-| `twinseat.accountLabels` | user | Names for the two accounts, e.g. `{"A": "work", "B": "personal"}` |
-| `twinseat.account` | project | The account this project uses: a name, or `A` / `B` |
+| `twinseat.accountLabels` | user | Names for your accounts, e.g. `{"A": "work", "B": "personal", "C": "client"}` |
+| `twinseat.account` | project | The account this project uses: a name, or a letter from `A` to `J` |
+| `twinseat.hiddenAccounts` | user | Accounts C to J left out of the panel, menus and usage checks |
 
 ## Commands
 
@@ -145,10 +148,12 @@ Outside `~/.claude/comptes`, nothing is moved or deleted.
 | Twinseat: Choose this window's account | Switch the window; conversations already open keep their account |
 | Twinseat: Pin this project to the current account | Writes `twinseat.account` to the project's settings |
 | Twinseat: Name an account… | Sets `work`, `personal`… |
+| Twinseat: Add an account… | Adds the next account (C to J), then offers to sign in; shows a hidden one again |
+| Twinseat: Hide an account… | Takes an added account out of the panel and menus; deletes nothing |
 | Twinseat: Sign in to an account | Runs `claude auth login` for that account only |
 | Twinseat: Enable / Disable everything | Sets or removes the launcher setting |
-| Twinseat: Refresh usage | Asks Claude Code for both accounts' usage now |
-| Twinseat: Check and Repair Setup | 13 checks; repairs only what is safe |
+| Twinseat: Refresh usage | Asks Claude Code for every shown account's usage now |
+| Twinseat: Check and Repair Setup | 13 checks, 4 more per added account; repairs only what is safe |
 | Twinseat: Copy Diagnostics | A report for bug reports, with no personal data |
 | Twinseat: Add claude-a / claude-b shell aliases | Asks first, names the file |
 
@@ -163,7 +168,7 @@ As a safety net, uninstalling also removes the launcher setting when the editor 
 
 Editors where Twinseat is still installed are left alone. Comments and formatting are kept, and a file that can't be edited safely is left untouched. All of this is tested against settings files, not yet inside Cursor, Windsurf or remote windows.
 
-To also remove Twinseat's data, delete `~/.claude/comptes`. That signs both Twinseat accounts out:
+To also remove Twinseat's data, delete `~/.claude/comptes`. That signs all Twinseat accounts out:
 - on macOS, their keychain entries stay until you delete them in Keychain Access;
 - on Linux, their credentials are inside that folder and go with it.
 
@@ -174,7 +179,7 @@ Your original `~/.claude` sign-in is untouched.
 
 ## Known limitations
 
-- **Exactly two accounts.** That is the design; see [Similar projects](#similar-projects) for more.
+- **Up to 10 accounts, A to J.** A and B can't be hidden, and the shell aliases exist for A and B only.
 - **Windows is not supported.** Twinseat stays inactive there and says so.
 - **Remote windows are not tested** (Remote SSH, WSL, dev containers).
 - **It relies on undocumented Claude Code behaviour:** the wrapper calling convention, the `--resume` / `--session-id` forms, the `get_usage` request, view and command IDs of the Claude Code extension. The [nightly check](./.github/workflows/compat.yml) catches a renamed or removed one within a day of a release. A change in behaviour behind an unchanged name still needs a real test.

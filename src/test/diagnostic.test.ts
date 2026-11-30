@@ -8,7 +8,7 @@ import { base, cheminLanceur, dossierCompte, sousDossier } from "../chemins";
 import {
   anonymiser, construireRapport, EntreesDiagnostic, etatReglage, nomVerification, reparables, reparer, resumeTexte, trouverBinaireClaude, verifier, Verification,
 } from "../diagnostic";
-import { copierLanceur, DOSSIERS_PARTAGES, FICHIERS_PARTAGES, installer, versionLanceur } from "../installation";
+import { copierLanceur, DOSSIERS_PARTAGES, FICHIERS_PARTAGES, installer, installerCompte, versionLanceur } from "../installation";
 import { en, fr } from "../textes";
 
 const LANCEUR = path.resolve(__dirname, "../../resources/lanceur.sh");
@@ -606,4 +606,62 @@ test("diagnostic : un lanceur plus récent que l'extension est signalé, pas ré
   assert.match(l.detail, /newer/i);
   reparer(entrees(home));
   assert.equal(sha(dest), avant);
+});
+
+test("diagnostic : un lanceur d'avant C à J (sans marqueur) est signalé, réparable, et « réparer » pose le livré", () => {
+  const home = installee();
+  const dest = cheminLanceur(home);
+  fs.copyFileSync(lanceurVersion(home, undefined), dest);
+  const l = par(verifier(entrees(home)), "lanceur");
+  assert.deepEqual([l.statut, l.reparable], ["warn", true]);
+  assert.match(l.detail, /older/i);
+  reparer(entrees(home));
+  assert.equal(sha(dest), sha(LANCEUR));
+  assert.equal(par(verifier(entrees(home)), "lanceur").statut, "ok");
+});
+
+test("diagnostic : chaque compte installé (C, J) a ses vérifications ; un compte absent n'en a pas", () => {
+  const home = installee();
+  installerCompte("C", home);
+  installerCompte("J", home);
+  const ids = verifier(entrees(home)).map((v) => v.id);
+  for (const c of ["A", "B", "C", "J"]) assert.ok(ids.includes(`compte.${c}.dossier`), c);
+  assert.ok(!ids.some((id) => /^compte\.[D-I]\./.test(id)), ids.join(", "));
+  // Relecture adverse F2 : chaque vérification de C ou J a un nom lisible, qui dit sa lettre.
+  for (const v of verifier(entrees(home)).filter((x) => /^compte\.[CJ]\./.test(x.id))) {
+    assert.equal(typeof v.nom, "string", v.id);
+    assert.match(v.nom, new RegExp(`\\b${v.id[7]}\\b`), v.id);
+  }
+});
+
+// Vérification exécutée D9 : un marqueur avec des espaces en trop reste lu (sinon un lanceur récent serait rétrogradé).
+test("versionLanceur : espaces en trop tolérés autour du marqueur", () => {
+  assert.equal(versionLanceur("#!/bin/sh\n# twinseat-lanceur-version: 5 \n"), 5);
+  assert.equal(versionLanceur("#!/bin/sh\n#  twinseat-lanceur-version:   7\r\n"), 7);
+  assert.equal(versionLanceur("#!/bin/sh\n  # twinseat-lanceur-version: 4\n"), 4);
+});
+
+// Vérification exécutée D8 : un lanceur plus récent mais non exécutable empêcherait Claude de démarrer.
+test("lanceur plus récent mais non exécutable : signalé réparable, et réparer ne rend que les droits (contenu intact)", () => {
+  const home = installee();
+  const dest = cheminLanceur(home);
+  fs.copyFileSync(lanceurVersion(home, 99), dest);
+  fs.chmodSync(dest, 0o644);
+  const avant = sha(dest);
+  const l = par(verifier(entrees(home)), "lanceur");
+  assert.deepEqual([l.statut, l.reparable], ["fail", true]);
+  reparer(entrees(home));
+  assert.equal(fs.statSync(dest).mode & 0o777, 0o755);
+  assert.equal(sha(dest), avant, "jamais rétrogradé");
+});
+
+// Relecture adverse F21 : le lanceur ne change jamais sans que son numéro monte.
+const EMPREINTES_LANCEUR: Record<number, string> = {
+  2: "24370b2fd000c63f11ccdeb7032424982b2dc88389238936f0f756077ef420eb",
+  3: "227492ffb8de7454fa57ac5b4aa688a87a876798229515146361443031fda524",
+};
+test("lanceur livré : son contenu correspond à l'empreinte de son numéro (changer le lanceur = monter le numéro)", () => {
+  const v = versionLanceur(fs.readFileSync(LANCEUR, "utf8"));
+  assert.ok(EMPREINTES_LANCEUR[v], `numéro ${v} sans empreinte : ajoutez-la ici`);
+  assert.equal(sha(LANCEUR), EMPREINTES_LANCEUR[v], `lanceur modifié sans monter « twinseat-lanceur-version » au-delà de ${v}`);
 });

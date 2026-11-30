@@ -154,7 +154,7 @@ interface Contexte {
 
 /** Nom court d'une vérification (« Launcher », « Account A: folder »…). */
 export function nomVerification(id: string, l: Langue = langueCourante()): string {
-  const m = /^compte\.([AB])\.(\w+)$/.exec(id);
+  const m = /^compte\.([A-J])\.(\w+)$/.exec(id);
   return traduire(l, `diag.nom.${m ? m[2] : id}` as Cle, m ? { compte: m[1] } : undefined);
 }
 
@@ -196,17 +196,18 @@ function verifierLanceur(c: Contexte): Verification {
   }
   // Un dossier, un lien, un fichier illisible : pas à nous de le remplacer.
   if (!actuel) return fait(c, "lanceur", "fail", false, c.tr("diag.lanceur.autre", { chemin }));
-  // Posé par un Twinseat plus récent : le remplacer le ferait reculer (copierLanceur s'y refuse aussi).
-  if (versionLanceur(actuel.toString("utf8")) > versionLanceur(source.toString("utf8"))) {
-    return fait(c, "lanceur", "warn", false, c.tr("diag.lanceur.plusRecent"));
-  }
   let executable = true;
   try {
     fs.accessSync(dest, fs.constants.X_OK);
   } catch {
     executable = false;
   }
+  // Réparable même s'il vient d'un Twinseat plus récent : la réparation ne rétablit alors que les droits.
   if (!executable) return fait(c, "lanceur", "fail", true, c.tr("diag.lanceur.droits", { chemin }));
+  // Posé par un Twinseat plus récent : le remplacer le ferait reculer (copierLanceur s'y refuse aussi).
+  if (versionLanceur(actuel.toString("utf8")) > versionLanceur(source.toString("utf8"))) {
+    return fait(c, "lanceur", "warn", false, c.tr("diag.lanceur.plusRecent"));
+  }
   if (sha256(actuel) !== sha256(source)) return fait(c, "lanceur", "warn", true, c.tr("diag.lanceur.different"));
   return fait(c, "lanceur", "ok", false, c.tr("diag.lanceur.ok"));
 }

@@ -40,13 +40,20 @@ test("comptesInstalles : C à J seulement si leur dossier existe, dans l'ordre d
   assert.deepEqual(comptesInstalles(home), ["A", "B", "C", "J"]);
 });
 
-test("comptesInstalles : un fichier, un lien ou une lettre hors liste ne fait pas un compte", () => {
+test("comptesInstalles : un fichier, un lien cassé ou une lettre hors liste ne fait pas un compte", () => {
   const home = maison("A", "B", "K");
   const racine = path.join(home, ".claude", "comptes");
   fs.writeFileSync(path.join(racine, "D"), "pas un dossier");
-  fs.mkdirSync(path.join(home, "ailleurs"));
-  fs.symlinkSync(path.join(home, "ailleurs"), path.join(racine, "E"));
+  fs.symlinkSync(path.join(home, "nulle-part"), path.join(racine, "F"));
   assert.deepEqual(comptesInstalles(home), ["A", "B"]);
+});
+
+// Vérification exécutée D7 : le lanceur accepte un dossier de compte en lien (gestionnaire de dotfiles), l'extension aussi.
+test("comptesInstalles : un lien vers un vrai dossier compte, comme pour le lanceur ([ -d ])", () => {
+  const home = maison("A", "B");
+  fs.mkdirSync(path.join(home, "ailleurs"));
+  fs.symlinkSync(path.join(home, "ailleurs"), path.join(home, ".claude", "comptes", "E"));
+  assert.deepEqual(comptesInstalles(home), ["A", "B", "E"]);
 });
 
 // --- Ajouter et masquer (T4) ---

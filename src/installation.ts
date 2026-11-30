@@ -109,7 +109,7 @@ export function installerCompte(c: Compte, home = os.homedir()): Rapport {
 
 /** Numéro d'un lanceur (ligne « # twinseat-lanceur-version: N ») ; sans marqueur : 1 (Twinseat 0.3 et avant). */
 export function versionLanceur(texte: string): number {
-  const m = /^# twinseat-lanceur-version: (\d+)$/m.exec(texte);
+  const m = /^[ \t]*#[ \t]*twinseat-lanceur-version:[ \t]*(\d+)[ \t\r]*$/m.exec(texte);
   return m ? Number(m[1]) : 1;
 }
 
@@ -124,7 +124,11 @@ export function copierLanceur(source: string, home: string, rapport: Rapport): v
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   const neuf = fs.readFileSync(source);
   const actuel = existe(dest) ? fs.readFileSync(dest) : undefined;
-  if (actuel && versionLanceur(actuel.toString("utf8")) > versionLanceur(neuf.toString("utf8"))) return;
+  if (actuel && versionLanceur(actuel.toString("utf8")) > versionLanceur(neuf.toString("utf8"))) {
+    // Son contenu reste celui du Twinseat plus récent ; seuls ses droits sont rétablis (sans eux, Claude ne démarre pas).
+    if (fs.lstatSync(dest).isFile()) fs.chmodSync(dest, 0o755);
+    return;
+  }
   if (!actuel || !actuel.equals(neuf)) {
     // Écriture atomique : Claude peut lancer le lanceur à tout instant.
     const tmp = `${dest}.${process.pid}.tmp`;

@@ -8,19 +8,25 @@ import * as path from "node:path";
 export type Compte = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I" | "J";
 export const COMPTES: readonly Compte[] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
 
+/** A et B : toujours là, jamais masqués. C à J : ajoutés à la demande. */
+export function estFixe(c: Compte): boolean {
+  return c === "A" || c === "B";
+}
+
 export function estCompte(v: unknown): v is Compte {
   return typeof v === "string" && (COMPTES as readonly string[]).includes(v);
 }
 
 /**
  * Les comptes de cette machine : A et B toujours (comme avant), puis chaque lettre de C à J dont le
- * dossier existe (un vrai dossier : ni fichier ni lien). Dans l'ordre des lettres.
+ * dossier existe — un dossier, ou un lien vers un dossier, comme le lanceur l'accepte (`[ -d ]`).
+ * Dans l'ordre des lettres.
  */
 export function comptesInstalles(home = os.homedir()): Compte[] {
   return COMPTES.filter((c) => {
-    if (c === "A" || c === "B") return true;
+    if (estFixe(c)) return true;
     try {
-      return fs.lstatSync(dossierCompte(c, home)).isDirectory();
+      return fs.statSync(dossierCompte(c, home)).isDirectory();
     } catch {
       return false;
     }
@@ -43,13 +49,13 @@ function libre(chemin: string): boolean {
 
 /** La prochaine lettre libre de C à J, pour « Ajouter un compte » ; undefined quand les dix existent. */
 export function prochainCompte(home = os.homedir()): Compte | undefined {
-  return COMPTES.find((c) => c !== "A" && c !== "B" && libre(dossierCompte(c, home)));
+  return COMPTES.find((c) => !estFixe(c) && libre(dossierCompte(c, home)));
 }
 
 /** Réglage `twinseat.hiddenAccounts` lu sans confiance : C à J seulement, sans doublon, dans l'ordre. */
 export function masquesValides(brut: unknown): Compte[] {
   if (!Array.isArray(brut)) return [];
-  return COMPTES.filter((c) => c !== "A" && c !== "B" && brut.includes(c));
+  return COMPTES.filter((c) => !estFixe(c) && brut.includes(c));
 }
 
 /**
@@ -57,7 +63,7 @@ export function masquesValides(brut: unknown): Compte[] {
  * Un compte masqué reste installé : ses conversations et ses projets continuent de s'ouvrir sur lui.
  */
 export function comptesVisibles(masques: readonly Compte[], home = os.homedir()): Compte[] {
-  return comptesInstalles(home).filter((c) => c === "A" || c === "B" || !masques.includes(c));
+  return comptesInstalles(home).filter((c) => estFixe(c) || !masques.includes(c));
 }
 
 /** Base commune = le ~/.claude actuel (rien n'est déplacé). */

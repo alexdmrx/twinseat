@@ -126,7 +126,9 @@ export function enregistrerQuotas(q: Quotas, home = os.homedir()): void {
 
 /** Derniers quotas connus : fichier partagé, sinon cache de Claude. */
 export function derniersQuotas(c: Compte, home = os.homedir()): Quotas | undefined {
-  const q = lireJson(fichierQuotas(c, home)) as Quotas | undefined;
+  const lu = lireJson(fichierQuotas(c, home)) as Quotas | undefined;
+  // Sans date valide, des chiffres ne s'affichent pas (jamais un chiffre sans l'heure de son relevé).
+  const q = lu && Number.isFinite(lu.majLe) ? lu : undefined;
   const cache = quotasEnCache(c, home);
   if (q && !q.erreur && (q.cinqHeures || q.semaine)) {
     return cache && cache.majLe > q.majLe ? cache : q;
@@ -156,6 +158,71 @@ export function prendreVerrou(home = os.homedir()): boolean {
     }
     return false;
   }
+}
+
+/**
+ * Repousse l'échéance du verrou (heure de modification = maintenant), seulement s'il est à nous.
+ * Appelé avant chaque compte : un relevé de 10 comptes peut durer plus que les 90 s au-delà desquelles
+ * une autre fenêtre jugerait le verrou abandonné et lancerait ses propres sondes en même temps.
+ */
+export function renouvelerVerrou(home = os.homedir()): void {
+  const f = path.join(sousDossier.quotas(home), ".verrou");
+  try {
+    if (fs.readFileSync(f, "utf8").trim() !== String(process.pid)) return;
+    const t = new Date();
+    fs.utimesSync(f, t, t);
+  } catch {
+    /* plus de verrou : rien à renouveler */
+  }
+}
+
+/**
+ * Une sonde par compte, l'une après l'autre, le verrou renouvelé juste avant chacune.
+ * `surResultat` reçoit chaque relevé dès qu'il arrive (à 10 comptes, le relevé complet peut être long).
+ */
+export async function releverComptes(
+  comptes: readonly Compte[],
+  sonder: (c: Compte) => Promise<Quotas>,
+  renouveler: () => void,
+  surResultat: (q: Quotas) => void = () => undefined,
+): Promise<Quotas[]> {
+  const resultats: Quotas[] = [];
+  for (const c of comptes) {
+    renouveler();
+    const q = await sonder(c);
+    resultats.push(q);
+    surResultat(q);
+  }
+  return resultats;
+}
+
+export const CINQ_MIN = 5 * 60_000;
+export const UNE_HEURE = 60 * 60_000;
+
+/**
+ * Les comptes à relever maintenant. Un compte EN USAGE (celui de la fenêtre, ou d'une conversation ouverte)
+ * toutes les 5 min ; un compte inactif au plus une fois par heure : Twinseat ne sonde pas en continu des
+ * comptes dont personne ne se sert. Après un échec, on attend la même durée. `force` (« Actualiser ») : tous.
+ */
+export function comptesARelever(p: {
+  comptes: readonly Compte[];
+  enUsage: ReadonlySet<Compte>;
+  derniers: (c: Compte) => Quotas | undefined;
+  dernierEchec: Partial<Record<Compte, number>>;
+  maintenant: number;
+  force?: boolean;
+}): Compte[] {
+  if (p.force) return [...p.comptes];
+  return p.comptes.filter((c) => {
+    const cadence = p.enUsage.has(c) ? CINQ_MIN : UNE_HEURE;
+    const q = p.derniers(c);
+    // Une date absente, illisible ou dans le futur (horloge changée) ne fige jamais un compte.
+    const passe = (t: unknown): boolean => {
+      const age = p.maintenant - (t as number);
+      return !Number.isFinite(age) || age < 0 || age > cadence;
+    };
+    return (!q || passe(q.majLe)) && passe(p.dernierEchec[c] ?? 0);
+  });
 }
 
 export function rendreVerrou(home = os.homedir()): void {

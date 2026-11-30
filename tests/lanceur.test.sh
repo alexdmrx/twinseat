@@ -222,6 +222,12 @@ s=$(lance CLAUDE_COMPTE_FENETRE=D sh "$LANCEUR" "$FAUX" --output-format stream-j
 verifie "fenêtre D sans dossier → tel quel" "DIR=aucun" "$s"
 absent "fenêtre D sans dossier : jamais sur un autre compte" "COMPTE=" "$(printf '%s' "$s" | grep -o 'COMPTE=[A-J]')"
 
+# J6. Numéro de conversation en minuscules hexadécimales, même avec seulement LC_COLLATE posé
+#     (une plage « A-F » donnée à tr dépend de la langue du système).
+s=$(cd "$T/projet" && env -u CLAUDE_COMPTE_FENETRE -u LC_ALL -u LANG -u LC_CTYPE LC_COLLATE=en_US.UTF-8 sh "$LANCEUR" "$FAUX" --output-format stream-json)
+idl=$(printf '%s' "$s" | sed -n 's/.*--session-id=\(.*\)$/\1/p')
+verifie "LC_COLLATE seul : numéro hexadécimal en minuscules" "^[0-9a-f-]\{36\}\$" "$idl"
+
 # 16. Sans dossier des comptes : Claude tel quel.
 rm -rf "$B"
 s=$(lance sh "$LANCEUR" "$FAUX" --output-format stream-json)

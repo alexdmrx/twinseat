@@ -10,6 +10,7 @@ tsconfig.json
 *.vsix
 out/test/**
 .planning/**
+VERSIONS.md
 .github/**
 docs/**
 **/.DS_Store

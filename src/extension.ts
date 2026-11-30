@@ -4,20 +4,23 @@ import * as vscode from "vscode";
 import { proposerAlias } from "./alias";
 import { alerteContexte, alerteQuota, Alerte } from "./alertes";
 import {
-  cheminLanceur, Compte, COMPTES, autreCompte, comptesInstalles, dossierCompte, estCompte, estNumeroConversation, prochainCompte, sousDossier,
+  cheminLanceur, Compte, COMPTES, autreCompte, comptesInstalles, dossierCompte, estCompte, estFixe, estNumeroConversation, prochainCompte, sousDossier,
 } from "./chemins";
 import { ResolutionCompte, texteOrigine } from "./compteProjet";
 import { ID_EXTENSION_CLAUDE, trouverBinaireClaude } from "./diagnostic";
 import { libelle, messageErreur, titreCompte, validerEtiquette } from "./etiquettes";
-import { libelleQuota } from "./format";
+import { libelleQuotaDate } from "./format";
+import { elementsMenu } from "./menu";
 import { infosCompte, installer, installerCompte } from "./installation";
 import { journal, ouvrirJournal } from "./journal";
 import { demarrerOnglets } from "./onglets";
 import { Panneau } from "./panneau";
 import { pageNonSupportee, plateformeSupportee } from "./plateforme";
-import { auSeuil, demanderQuotas, derniersQuotas, enregistrerQuotas, prendreVerrou, rendreVerrou } from "./quotas";
+import {
+  auSeuil, comptesARelever, demanderQuotas, derniersQuotas, enregistrerQuotas, prendreVerrou, releverComptes, rendreVerrou, renouvelerVerrou,
+} from "./quotas";
 import { copierDiagnostic, verifierEtReparer } from "./verification";
-import { conversationsVivantes, ecrireCompte, nettoyerRegistre, titreConversation, trouverHistorique } from "./registre";
+import { conversationsVivantes, ecrireCompte, lireCompte, nettoyerRegistre, titreConversation, trouverHistorique } from "./registre";
 import { commandesRelaisPresentes, estNomNote, jetonsContexte, lireFin, marquerAlerteContexte, nettoyerAlertesContexte, SEUIL_CONTEXTE } from "./relais";
 import {
   comptesMasques, comptesMontres, dossierPrincipal, ecrireEtiquette, ecrireMasques, ecrireReglageProjet, etiquettesActuelles,
@@ -30,15 +33,13 @@ import {
   majActivation, oublierFenetre, quandCompteChange, REGLAGE_LANCEUR, resolutionInitiale, resolutionProjet,
 } from "./fenetre";
 
-const CINQ_MIN = 5 * 60_000;
-
 function binaireClaude(): string | undefined {
   return trouverBinaireClaude(vscode.extensions.getExtension(ID_EXTENSION_CLAUDE)?.extensionPath, os.homedir());
 }
 
 const entreGuillemets = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 // Le lanceur s'active quand A et B sont connectés, comme avant ; C à J n'y changent rien.
-const deuxConnectes = () => (["A", "B"] as const).every((c) => infosCompte(c).connecte);
+const deuxConnectes = () => COMPTES.filter(estFixe).every((c) => infosCompte(c).connecte);
 /** Une lettre reçue d'ailleurs (panneau, autre commande) ne vaut que pour un compte installé sur cette machine. */
 const installe = (v: unknown): v is Compte => estCompte(v) && comptesInstalles().includes(v);
 
@@ -112,7 +113,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const e = etiquettesActuelles();
     barre.text = tSur("barre.texte", { compte: libelle(compteFenetre(), e) });
     barre.tooltip = [
-      ...comptesMontres().map((c) => `${titreCompte(c, e)} — ${libelleQuota(derniersQuotas(c))}`),
+      ...comptesMontres().map((c) => `${titreCompte(c, e)} — ${libelleQuotaDate(derniersQuotas(c))}`),
       texteOrigine(resolutionProjet(), compteFenetre(), e),
       t("barre.infobulle"),
     ].join("\n");
@@ -127,6 +128,7 @@ export function activate(context: vscode.ExtensionContext): void {
     dossierProjet: () => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
     etiquettes: etiquettesActuelles,
     comptes: comptesMontres,
+    peutAjouter: () => Boolean(prochainCompte()) || comptesMasques().length > 0,
   });
   context.subscriptions.push(vscode.window.registerWebviewViewProvider(Panneau.id, panneau));
 
@@ -173,6 +175,7 @@ export function activate(context: vscode.ExtensionContext): void {
     void vscode.window.showWarningMessage(a.message, ...a.boutons.map((b) => b.texte)).then((choix) => {
       const action = a.boutons.find((b) => b.texte === choix)?.action;
       if (action === "basculer") basculer?.();
+      else if (action === "choisir") void demanderCompte();
       else if (action === "copierRelais") void copierRelais();
       else if (action === "voir") void vscode.commands.executeCommand("claudeComptes.panneau.focus");
     });
@@ -189,24 +192,35 @@ export function activate(context: vscode.ExtensionContext): void {
     alertes.add(cle);
     const autre = autreCompte(c);
     montrerAlerte(
-      alerteQuota({ compte: c, pct: s.pct, limite: s.limite, reset: s.reset, etiquettes: etiquettesActuelles(), relais: commandesRelaisPresentes() }),
+      alerteQuota({
+        compte: c, pct: s.pct, limite: s.limite, reset: s.reset, etiquettes: etiquettesActuelles(), relais: commandesRelaisPresentes(), comptes: comptesMontres(),
+      }),
       () => definirCompte(autre, { initial: false }),
     );
   };
 
   const relever = async (force: boolean): Promise<void> => {
     if (releveEnCours) return;
-    const comptes = comptesMontres().filter((c) => infosCompte(c).connecte);
-    if (!comptes.length) return;
-    const maintenant = Date.now();
-    if (!force) {
-      const aFaire = comptes.some((c) => {
-        const q = derniersQuotas(c);
-        const perime = !q || maintenant - q.majLe > CINQ_MIN;
-        return perime && maintenant - dernierEchec[c] > CINQ_MIN;
-      });
-      if (!aFaire) return;
+    // Les comptes affichés, plus celui de la fenêtre même s'il est masqué (son alerte de quota en dépend).
+    const montres = comptesMontres();
+    const fenetreActuelle = compteFenetre();
+    const connectes = (montres.includes(fenetreActuelle) ? montres : [...montres, fenetreActuelle]).filter((c) => infosCompte(c).connecte);
+    if (!connectes.length) return;
+    const base = { comptes: connectes, derniers: derniersQuotas, dernierEchec, maintenant: Date.now(), force };
+    // Rien de périmé même à 5 min : inutile de lister les processus.
+    if (!comptesARelever({ ...base, enUsage: new Set(connectes) }).length) return;
+    // En usage : le compte de cette fenêtre et celui de chaque conversation ouverte (toutes fenêtres).
+    const enUsage = new Set<Compte>([fenetreActuelle]);
+    try {
+      for (const id of (await conversationsVivantes()).keys()) {
+        const c = lireCompte(id);
+        if (c) enUsage.add(c);
+      }
+    } catch (e) {
+      journal(`quotas : conversations ouvertes illisibles (${(e as Error).message})`);
     }
+    const comptes = comptesARelever({ ...base, enUsage });
+    if (!comptes.length) return;
     const binaire = binaireClaude();
     if (!binaire) {
       journal("quotas : binaire de Claude introuvable");
@@ -225,16 +239,24 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     releveEnCours = true;
     try {
-      for (const c of comptes) {
-        const q = await demanderQuotas(c, binaire);
-        if (!q.erreur && (q.cinqHeures || q.semaine)) {
-          enregistrerQuotas(q);
-          dernierEchec[c] = 0;
-        } else {
+      // Chaque relevé est enregistré dès qu'il arrive, et un échec d'écriture n'arrête pas les suivants.
+      await releverComptes(comptes, (c) => demanderQuotas(c, binaire), () => renouvelerVerrou(), (q) => {
+        const c = q.compte;
+        try {
+          if (!q.erreur && (q.cinqHeures || q.semaine)) {
+            enregistrerQuotas(q);
+            dernierEchec[c] = 0;
+          } else {
+            dernierEchec[c] = Date.now();
+            journal(`quotas ${c} : échec (${q.erreur ?? "aucun chiffre"})`);
+          }
+        } catch (e) {
           dernierEchec[c] = Date.now();
-          journal(`quotas ${c} : échec (${q.erreur ?? "aucun chiffre"})`);
+          journal(`quotas ${c} : ${(e as Error).message}`);
         }
-      }
+        majBarre();
+        void panneau.rafraichir();
+      });
     } catch (e) {
       journal(`quotas : ${(e as Error).message}`);
     } finally {
@@ -385,9 +407,29 @@ export function activate(context: vscode.ExtensionContext): void {
       void vscode.window.showWarningMessage(t("nommer.echec"));
     }
   });
+  let ajoutEnCours = false;
   cmd("ajouterCompte", async () => {
+    // Un second clic pendant un ajout ne crée pas un deuxième compte (aucun compte ne se supprime depuis l'interface).
+    if (ajoutEnCours) return;
+    ajoutEnCours = true;
+    let neuf: Compte | undefined;
+    try {
+      neuf = await ajouterCompte();
+    } finally {
+      ajoutEnCours = false;
+    }
+    if (!neuf) return;
+    // Hors du garde : tant que cette notification reste ouverte, un autre compte peut déjà être ajouté.
+    const choix = await vscode.window.showInformationMessage(tSur("ajouter.ok", { compte: neuf }), t("ajouter.seConnecter"));
+    if (choix) void vscode.commands.executeCommand("claudeComptes.seConnecter", neuf);
+  });
+  /** Crée (ou réaffiche) un compte ; rend le compte créé, pour proposer de s'y connecter. */
+  const ajouterCompte = async (): Promise<Compte | undefined> => {
     const e = etiquettesActuelles();
-    const masques = comptesMasques();
+    // Un compte masqué dont le dossier a disparu (supprimé à la main) n'est pas « réaffichable ».
+    const installes = comptesInstalles();
+    const tousMasques = comptesMasques();
+    const masques = tousMasques.filter((m) => installes.includes(m));
     const neuf = prochainCompte();
     let c: Compte | undefined = neuf;
     if (masques.length) {
@@ -416,6 +458,8 @@ export function activate(context: vscode.ExtensionContext): void {
       }
       const r = installerCompte(compte);
       journal(`compte ${compte} ajouté (${r.crees.length} élément(s) créé(s), ${r.conflits.length} conflit(s))`);
+      // Une lettre restée dans la liste des masqués (dossier supprimé à la main) : le compte neuf est visible.
+      if (tousMasques.includes(compte)) await ecrireMasques(tousMasques.filter((m) => m !== compte));
     } catch (err) {
       journal(`compte ${compte} non ajouté (${(err as Error).message})`);
       void vscode.window.showWarningMessage(tSur("ajouter.echec", { compte }));
@@ -423,14 +467,13 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     majBarre();
     void panneau.rafraichir();
-    const choix = await vscode.window.showInformationMessage(tSur("ajouter.ok", { compte }), t("ajouter.seConnecter"));
-    if (choix) void vscode.commands.executeCommand("claudeComptes.seConnecter", compte);
-  });
+    return compte;
+  };
   cmd("masquerCompte", async (arg) => {
     const e = etiquettesActuelles();
     const masques = comptesMasques();
     // A et B ne se masquent pas : seulement les comptes ajoutés (C à J) encore affichés.
-    const candidats: Compte[] = comptesMontres().filter((x) => x !== "A" && x !== "B");
+    const candidats: Compte[] = comptesMontres().filter((x) => !estFixe(x));
     let c: Compte | undefined = estCompte(arg) && candidats.includes(arg) ? arg : undefined;
     if (!c) {
       if (!candidats.length) {
@@ -515,8 +558,17 @@ export function activate(context: vscode.ExtensionContext): void {
     terminal.sendText(`CLAUDE_CONFIG_DIR=${entreGuillemets(dossier)} ${entreGuillemets(binaire)} auth login`);
     void vscode.window.showInformationMessage(t("connecter.navigateur"));
   });
-  cmd("reprendre", async (id, compte) => {
-    if (!estNumeroConversation(id) || !installe(compte)) return;
+  /** Menu d'un compte pour une reprise : l'ordre des lettres, sans `sauf` (le compte actuel de la conversation). */
+  const choisirUnCompte = async (titre: string, sauf?: Compte): Promise<Compte | undefined> => {
+    const e = etiquettesActuelles();
+    const items = elementsMenu(comptesMontres().filter((c) => c !== sauf), compteFenetre(), e, (c) => infosCompte(c).email, derniersQuotas);
+    return (await vscode.window.showQuickPick(items.map((x) => ({ label: x.label, description: x.description, detail: x.detail, compte: x.compte })), { title: titre }))?.compte;
+  };
+  cmd("reprendre", async (id, arg) => {
+    if (!estNumeroConversation(id)) return;
+    // Sans compte (panneau à plus de 3 comptes) : on demande lequel, parmi les autres.
+    const compte = installe(arg) ? arg : arg === undefined ? await choisirUnCompte(t("reprendre.choisir"), lireCompte(id)) : undefined;
+    if (!compte) return;
     const ouverte = async () => (await conversationsVivantes()).has(id);
     let essais = 0;
     while (await ouverte()) {
@@ -538,8 +590,9 @@ export function activate(context: vscode.ExtensionContext): void {
     await vscode.commands.executeCommand("claude-vscode.editor.open", id);
     void vscode.window.showInformationMessage(tSur("reprendre.ok", { compte: libelle(compte, etiquettesActuelles()) }));
   });
-  cmd("reprendreRelais", async (compte, note) => {
-    if (!installe(compte)) return;
+  cmd("reprendreRelais", async (arg, note) => {
+    const compte = installe(arg) ? arg : arg === undefined ? await choisirUnCompte(t("relais.choisir")) : undefined;
+    if (!compte) return;
     if (compte !== compteFenetre()) definirCompte(compte, { initial: false });
     // Une note précise (bouton d'une note ancienne), sinon la plus récente.
     const texte = estNomNote(note) ? `/reprendre ${note}` : "/reprendre";

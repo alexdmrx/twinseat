@@ -3,16 +3,15 @@
 import * as os from "node:os";
 import * as vscode from "vscode";
 import { cheminLanceur, Compte, comptesInstalles, dossierCompte } from "./chemins";
-import { ResolutionCompte, resoudreCompte } from "./compteProjet";
-import { libelle, titreCompte } from "./etiquettes";
-import { libelleQuota } from "./format";
+import { compteDeDepart, ResolutionCompte, resoudreCompte } from "./compteProjet";
+import { libelle } from "./etiquettes";
 import { infosCompte } from "./installation";
 import { journal } from "./journal";
+import { elementsMenu } from "./menu";
 import { derniersQuotas } from "./quotas";
 import { ecrireCompteProjet, lireCompteProjet } from "./registre";
 import { comptesMontres, etiquettesActuelles, reglageProjet } from "./reglages";
 import { t, tSur } from "./textes";
-import { texteSurOptionnel } from "./texteSur";
 
 export const REGLAGE_LANCEUR = "claudeCode.claudeProcessWrapper";
 
@@ -80,7 +79,7 @@ export function lanceurActif(): boolean {
 
 export function initFenetre(context: vscode.ExtensionContext): void {
   contexte = context;
-  courant = process.env.CLAUDE_COMPTE_FENETRE === "B" ? "B" : "A";
+  courant = compteDeDepart(process.env.CLAUDE_COMPTE_FENETRE, comptesInstalles());
   majActivation();
   // Ni réglage ni mémoire : le compte par défaut n'est pas un choix, on ne le mémorise pas
   // (c'est le menu d'ouverture qui demandera, puis mémorisera la réponse).
@@ -160,16 +159,18 @@ export function oublierFenetre(): void {
 
 interface Choix extends vscode.QuickPickItem {
   compte: Compte;
+  actif: boolean;
 }
 
 /** Menu du compte de cette fenêtre. Fermer le menu = rien ne change. */
 export async function demanderCompte(): Promise<void> {
   const e = etiquettesActuelles();
-  const items: Choix[] = comptesMontres().map((c) => ({
-    label: `${c === courant ? "$(check) " : ""}${titreCompte(c, e)}`,
-    description: texteSurOptionnel(infosCompte(c).email, 100),
-    detail: libelleQuota(derniersQuotas(c)),
-    compte: c,
+  const items: Choix[] = elementsMenu(comptesMontres(), courant, e, (c) => infosCompte(c).email, derniersQuotas).map((x) => ({
+    label: x.label,
+    description: x.description,
+    detail: x.detail,
+    compte: x.compte,
+    actif: x.actif,
   }));
   const choisi = await new Promise<Compte | undefined>((resolve) => {
     const qp = vscode.window.createQuickPick<Choix>();
@@ -177,7 +178,7 @@ export async function demanderCompte(): Promise<void> {
     qp.placeholder = tSur("menu.placeholder", { compte: libelle(courant, e) });
     qp.ignoreFocusOut = false;
     qp.items = items;
-    qp.activeItems = items.filter((i) => i.compte === courant);
+    qp.activeItems = items.filter((i) => i.actif);
     let pris: Compte | undefined;
     qp.onDidAccept(() => {
       pris = qp.selectedItems[0]?.compte;

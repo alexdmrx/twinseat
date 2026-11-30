@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Up to 10 accounts.** **Twinseat: Add an account…** adds accounts C to J, each with its own sign-in. **Twinseat: Hide an account…** takes one out of the panel and menus without deleting anything; its conversations still reopen on it. A and B work exactly as before.
+- **With three accounts or more, the usage alert offers “Choose an account…”.** Twinseat never picks an account for you, and never switches by itself.
+- **Usage checks:** accounts in use every 5 minutes, the others at most once an hour. A long check no longer lets another window start a second one.
+- **The launcher carries a version number.** From this version on, Twinseat never replaces a newer launcher with an older one, and **Check and Repair Setup** reports a launcher installed by a newer Twinseat. Twinseat 0.3.0 and earlier, still installed in another editor, can put back their own launcher: update Twinseat everywhere.
+- **A project pinned to an account that isn't on this machine** is ignored and reported, never used.
+- **Launcher fix:** a new conversation's ID stays valid when only `LC_COLLATE` is set (the letters are now converted one by one, not as a locale-dependent range).
+- **An account folder that is a symlink to a folder** (dotfile managers) now counts in the panel and menus, as it already did for the launcher.
+- **Panel:** compact cards beyond three accounts, **Add account** and **Hide** buttons, and the project version at the bottom.
+
 ## 0.3.0 — 2026-11-10 (Preview)
 
 - **Renamed to Twinseat.** The interface is in English, with a French translation when VS Code runs in French.

@@ -1,7 +1,7 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { etiquettesValides } from "../etiquettes";
-import { resoudreCompte, texteOrigine } from "../compteProjet";
+import { compteDeDepart, resoudreCompte, texteOrigine } from "../compteProjet";
 import { definirLangue } from "../textes";
 
 afterEach(() => {
@@ -123,4 +123,13 @@ test("jusqu'à 10 comptes : le réglage ou la mémoire ne désigne qu'un compte 
   assert.deepEqual(resoudreCompte(undefined, ETIQ, "E", ["A", "B"]), { compte: "A", source: "default" });
   // Sans liste : A et B seulement (le comportement d'avant).
   assert.deepEqual(resoudreCompte("C", ETIQ, undefined), { compte: "A", source: "default", valeurIgnoree: "C" });
+});
+
+// Relecture adverse F1 : la fenêtre d'un projet épinglé sur C retombait sur A à l'ouverture.
+test("compteDeDepart : la fenêtre garde le compte posé à l'ouverture s'il est installé (C à J compris), sinon A", () => {
+  assert.equal(compteDeDepart("C", ["A", "B", "C"]), "C");
+  assert.equal(compteDeDepart("J", ["A", "B", "J"]), "J");
+  assert.equal(compteDeDepart("B", ["A", "B"]), "B");
+  assert.equal(compteDeDepart("A", ["A", "B"]), "A");
+  for (const v of ["C", "K", "c", "", undefined, "B "]) assert.equal(compteDeDepart(v, ["A", "B"]), "A", JSON.stringify(v));
 });

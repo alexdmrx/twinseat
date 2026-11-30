@@ -74,6 +74,11 @@ export function libelleQuota(q: Quotas | undefined): string {
   return morceaux.length ? morceaux.join(" · ") : t("quota.indisponible");
 }
 
+/** Les chiffres et l'heure de leur relevé (« 5-hour: 62% · week: 26% · updated 3 min ago ») ; sans chiffre, le libellé seul. */
+export function libelleQuotaDate(q: Quotas | undefined, maintenant = Date.now()): string {
+  return q && (q.cinqHeures || q.semaine) ? `${libelleQuota(q)} · ${phraseMaj(q, maintenant)}` : libelleQuota(q);
+}
+
 /** « Account A is at 92% (5-hour limit, resets at 16:39). » `compte` = le libellé du compte : « A » ou son nom (rendu sûr : la phrase va dans une notification). */
 export function phraseAlerte(compte: string, pct: number, limite: "5 h" | "semaine", reset?: string, maintenant = Date.now()): string {
   const nom = t(limite === "5 h" ? "alerte.limite5h" : "alerte.limiteSemaine");

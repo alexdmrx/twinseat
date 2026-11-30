@@ -3,7 +3,7 @@
 // Ordre : réglage `twinseat.account` du projet (s'il désigne un compte), puis le
 // dernier compte mémorisé pour ce projet, puis A. Seul le troisième cas « n'a pas
 // d'avis » : c'est lui, et lui seul, qui justifie d'ouvrir le menu des comptes.
-import { Compte } from "./chemins";
+import { Compte, estCompte } from "./chemins";
 import { compteDepuisNom, Etiquettes, libelle } from "./etiquettes";
 import { t } from "./textes";
 import { texteSur } from "./texteSur";
@@ -56,6 +56,14 @@ export function resoudreCompte(
   const base: ResolutionCompte =
     memoire && installes.includes(memoire) ? { compte: memoire, source: "remembered" } : { compte: "A", source: "default" };
   return absent ? base : { ...base, valeurIgnoree: apercu(reglage) };
+}
+
+/**
+ * Le compte de la fenêtre à son ouverture : celui que l'extension vient de poser dans l'environnement
+ * (`CLAUDE_COMPTE_FENETRE`), s'il est installé sur cette machine ; sinon A.
+ */
+export function compteDeDepart(env: unknown, installes: readonly Compte[]): Compte {
+  return estCompte(env) && installes.includes(env) ? env : "A";
 }
 
 /**

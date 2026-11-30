@@ -98,7 +98,8 @@ test("workflows GitHub : chaque action est épinglée sur un commit (40 caractè
   assert.ok(actions >= 4, `${actions} actions vérifiées`);
 });
 
-// Seul test A/B modifié par le chantier « jusqu'à 10 comptes » (30/11/2026) : A et B restent les deux premiers.
+// Le seul test dont l'attente change avec le chantier « jusqu'à 10 comptes » (30/11/2026) : A et B restent les deux
+// premiers, suivis de C à J. (Ailleurs, seuls des exemples de lettre inconnue « C » sont devenus « K ».)
 test("emplacements : A et B en tête, identifiants internes inchangés, puis C à J", () => {
   const ids = (pkg.contributes.commands as { command: string }[]).map((c) => c.command);
   for (const id of ["claudeComptes.bulleA", "claudeComptes.bulleB", "claudeComptes.choisirCompte"]) assert.ok(ids.includes(id), id);

@@ -1,5 +1,5 @@
 #!/bin/sh
-# twinseat-lanceur-version: 2
+# twinseat-lanceur-version: 3
 # Lanceur Twinseat. (Le numéro ci-dessus monte à chaque changement : l'extension ne remplace
 # jamais un lanceur plus récent que le sien.)
 # L'extension Claude Code l'appelle à chaque démarrage de Claude :
@@ -117,9 +117,10 @@ fi
 # --- Nouvelle conversation (ou copie) : on lui donne son numéro -----------
 if [ "$mode" = "session" ] && [ -z "$id_neuf" ] && [ "$sans_trace" = 0 ]; then
   if [ -z "$id_reprise" ] || [ "$copie" = 1 ]; then
-    id_neuf=$(uuidgen 2>/dev/null | tr 'A-F' 'a-f')
+    # Lettres écrites une à une : une plage « A-F » dépend de la langue du système (LC_COLLATE).
+    id_neuf=$(uuidgen 2>/dev/null | tr 'ABCDEF' 'abcdef')
     # Sans uuidgen (Linux sans le paquet uuid-runtime) : le noyau en fournit un.
-    [ -n "$id_neuf" ] || id_neuf=$(cat /proc/sys/kernel/random/uuid 2>/dev/null | tr 'A-F' 'a-f')
+    [ -n "$id_neuf" ] || id_neuf=$(cat /proc/sys/kernel/random/uuid 2>/dev/null | tr 'ABCDEF' 'abcdef')
     [ -n "$id_neuf" ] && set -- "$@" "--session-id=$id_neuf"
   fi
 fi

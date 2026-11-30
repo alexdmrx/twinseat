@@ -7,7 +7,7 @@
 import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as vscode from "vscode";
-import { Compte, COMPTES, comptesInstalles, estCompte, estNumeroConversation, sousDossier } from "./chemins";
+import { Compte, COMPTES, comptesInstalles, estCompte, estFixe, estNumeroConversation, prochainCompte, sousDossier } from "./chemins";
 import { Etiquettes, libelle, titreCompte } from "./etiquettes";
 import { ageTexte, niveau, Niveau, nomPlan, phraseMaj, phraseRetour, pourcent } from "./format";
 import { infosCompte } from "./installation";
@@ -27,6 +27,8 @@ export interface Dependances {
   etiquettes(): Etiquettes;
   /** Les comptes à montrer (installés, non masqués) ; par défaut, tous les comptes installés. */
   comptes?(): Compte[];
+  /** « Add account » a-t-il quelque chose à faire (une lettre libre, ou un compte masqué) ? Par défaut : une lettre libre. */
+  peutAjouter?(): boolean;
 }
 
 interface Barre {
@@ -49,6 +51,8 @@ interface CarteCompte {
   barres: Barre[];
   maj?: string;
   indisponible: boolean;
+  /** C à J : le compte peut être masqué (A et B, jamais). */
+  masquable: boolean;
 }
 interface LigneConversation {
   id: string;
@@ -73,6 +77,9 @@ export interface Etat {
   relais: NoteRelais[];
   /** La version à cinq nombres (fichier VERSION), montrée en pied du panneau. */
   version?: string;
+  /** Plus de 3 comptes : cartes compactes, et un seul bouton « reprendre sur… » au lieu d'un par compte. */
+  compact: boolean;
+  peutAjouter: boolean;
 }
 
 /** Texte sûr dans du HTML (la page n'en reçoit que d'ici : tables de textes.ts). */
@@ -158,8 +165,15 @@ export class Panneau implements vscode.WebviewViewProvider {
       case "renommer":
         if (estCompte(o.compte)) void vscode.commands.executeCommand("claudeComptes.nommerCompte", o.compte);
         return;
+      case "masquer":
+        if (estCompte(o.compte)) void vscode.commands.executeCommand("claudeComptes.masquerCompte", o.compte);
+        return;
+      case "ajouter":
+        void vscode.commands.executeCommand("claudeComptes.ajouterCompte");
+        return;
       case "reprendre":
-        if (estNumeroConversation(o.id) && estCompte(o.compte)) {
+        // Sans compte (plus de 3 comptes affichés) : la commande demande lequel.
+        if (estNumeroConversation(o.id) && (o.compte === undefined || estCompte(o.compte))) {
           void vscode.commands.executeCommand("claudeComptes.reprendre", o.id, o.compte);
         }
         return;
@@ -168,7 +182,7 @@ export class Panneau implements vscode.WebviewViewProvider {
         return;
       case "reprendreRelais":
         // Le nom de la note n'est transmis que s'il a la forme exacte d'une note.
-        if (estCompte(o.compte)) {
+        if (o.compte === undefined || estCompte(o.compte)) {
           void vscode.commands.executeCommand("claudeComptes.reprendreRelais", o.compte, estNomNote(o.note) ? o.note : undefined);
         }
         return;
@@ -215,7 +229,8 @@ export class Panneau implements vscode.WebviewViewProvider {
     const etatLanceur = this.deps.etatLanceur();
     const etiquettes = this.deps.etiquettes();
     const infos = (this.deps.comptes?.() ?? comptesInstalles()).map((c) => ({ c, i: infosCompte(c) }));
-    const tousConnectes = infos.every((x) => x.i.connecte);
+    // L'activation n'attend que A et B : un compte ajouté (C à J) pas encore connecté ne la bloque pas.
+    const tousConnectes = infos.filter((x) => estFixe(x.c)).every((x) => x.i.connecte);
     let banniere: string | undefined;
     if (etatLanceur === "autre") {
       banniere = t("banniere.autre");
@@ -238,6 +253,7 @@ export class Panneau implements vscode.WebviewViewProvider {
         barres,
         maj: q && barres.length ? phraseMaj(q, maintenant) : undefined,
         indisponible: i.connecte && barres.length === 0,
+        masquable: !estFixe(c),
       };
     });
     const vivantes = await conversationsVivantes();
@@ -262,6 +278,8 @@ export class Panneau implements vscode.WebviewViewProvider {
       relaisDispo,
       relais: dossier && relaisDispo ? listerNotes(dossier, 3) : [],
       version: versionTwinseat(),
+      compact: comptes.length > 3,
+      peutAjouter: this.deps.peutAjouter?.() ?? Boolean(prochainCompte()),
     };
   }
 
@@ -297,7 +315,9 @@ button:focus-visible{outline:1px solid var(--vscode-focusBorder);outline-offset:
 .conv{padding:6px 0;border-bottom:1px solid var(--vscode-panel-border,#8883);}
 .conv .titre{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pastille{display:inline-block;box-sizing:border-box;min-width:16px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;text-align:center;font-size:10px;font-weight:700;border-radius:8px;padding:1px 5px;margin-right:6px;color:#fff;background:#6b7280;}
-.pastille.A{background:#3b82f6;}.pastille.B{background:#a855f7;}
+.pastille.A{background:#3b82f6;}.pastille.B{background:#a855f7;}.pastille.C{background:#0d9488;}.pastille.D{background:#ea580c;}.pastille.E{background:#db2777;}
+.pastille.F{background:#16a34a;}.pastille.G{background:#b45309;}.pastille.H{background:#4f46e5;}.pastille.I{background:#0891b2;}.pastille.J{background:#dc2626;}
+.carte.compacte{padding:6px 8px;margin-bottom:6px;}.carte.compacte .actions{margin-top:4px;}
 .vide{font-size:12px;color:var(--vscode-descriptionForeground);}
 </style></head>
 <body><div id="racine"><p class="vide">${esc(textes["web.chargement"])}</p></div>
@@ -307,6 +327,9 @@ const vscode = acquireVsCodeApi();
 const racine = document.getElementById('racine');
 // Libellé de chaque compte (son nom, sinon sa lettre) : mis à jour à chaque état reçu.
 let libelles = { A: 'A', B: 'B' };
+// Les comptes affichés, et le mode compact (plus de 3 comptes) : mis à jour à chaque état reçu.
+let lettres = ['A', 'B'];
+let compact = false;
 // Texte du dictionnaire, avec ses {variables} remplacées (jamais de HTML : tout passe par textContent).
 function tr(cle, vars) {
   return String(T[cle] || cle).replace(/[{]([A-Za-z0-9_]+)[}]/g, (brut, nom) => (vars && nom in vars ? String(vars[nom]) : brut));
@@ -318,7 +341,7 @@ function bouton(texte, msg, second) {
   return b;
 }
 function carte(c) {
-  const d = el('div', 'carte' + (c.fenetre ? ' ici' : ''));
+  const d = el('div', 'carte' + (c.fenetre ? ' ici' : '') + (compact ? ' compacte' : ''));
   const tete = el('div', 'tete');
   if (c.etiquette) tete.appendChild(pastille(c.compte));
   tete.appendChild(el('span', 'nom', c.titre));
@@ -327,7 +350,9 @@ function carte(c) {
   d.appendChild(tete);
   if (c.email) d.appendChild(el('div', 'petit', c.email));
   if (!c.connecte) d.appendChild(el('div', 'vide', tr('web.pasConnecte')));
-  for (const b of c.barres) {
+  // Compact : les chiffres sur une ligne, sans barres.
+  if (compact && c.barres.length) d.appendChild(el('div', 'petit', c.barres.map((b) => b.nom + ' ' + b.texte).join(' · ')));
+  for (const b of compact ? [] : c.barres) {
     const x = el('div', 'barre');
     const l = el('div', 'ligne');
     l.appendChild(el('span', '', b.nom));
@@ -349,6 +374,7 @@ function carte(c) {
   if (c.connecte && !c.fenetre) a.appendChild(bouton(tr('web.utiliser'), { action: 'utiliser', compte: c.compte }));
   if (!c.connecte) a.appendChild(bouton(tr('web.connecter'), { action: 'connecter', compte: c.compte }));
   a.appendChild(bouton(tr('web.renommer'), { action: 'renommer', compte: c.compte }, true));
+  if (c.masquable) a.appendChild(bouton(tr('web.masquer'), { action: 'masquer', compte: c.compte }, true));
   d.appendChild(a);
   return d;
 }
@@ -368,9 +394,17 @@ function conv(c, avecBoutons) {
   d.appendChild(el('div', 'petit', c.age + (avecBoutons && c.ouverte ? ' · ' + tr('web.ouverte') : '')));
   if (avecBoutons) {
     const a = el('div', 'actions');
-    for (const k of ['A', 'B']) {
-      const ici = c.compte === k;
-      a.appendChild(bouton(ici ? tr('web.rouvrir') : tr('web.reprendreSur', { compte: libelles[k] }), { action: 'reprendre', id: c.id, compte: k }, ici));
+    if (compact) {
+      // Plus de 3 comptes : « Rouvrir » sur le sien, et un seul bouton pour un autre (la commande demande lequel).
+      if (c.compte) a.appendChild(bouton(tr('web.rouvrir'), { action: 'reprendre', id: c.id, compte: c.compte }, true));
+      a.appendChild(bouton(tr('web.reprendreAutre'), { action: 'reprendre', id: c.id }));
+    } else {
+      // Conversation d'un compte masqué : « Rouvrir » sur le sien d'abord (sinon seule la réaffectation resterait).
+      if (c.compte && !lettres.includes(c.compte)) a.appendChild(bouton(tr('web.rouvrir'), { action: 'reprendre', id: c.id, compte: c.compte }, true));
+      for (const k of lettres) {
+        const ici = c.compte === k;
+        a.appendChild(bouton(ici ? tr('web.rouvrir') : tr('web.reprendreSur', { compte: libelles[k] }), { action: 'reprendre', id: c.id, compte: k }, ici));
+      }
     }
     d.appendChild(a);
   }
@@ -384,12 +418,15 @@ function note(n) {
   d.appendChild(el('div', 'petit', n.date));
   const a = el('div', 'actions');
   a.appendChild(bouton(tr('web.ouvrir'), { action: 'ouvrirRelais', note: n.nom }, true));
-  for (const k of ['A', 'B']) a.appendChild(bouton(tr('web.reprendreSur', { compte: libelles[k] }), { action: 'reprendreRelais', compte: k, note: n.nom }));
+  if (compact) a.appendChild(bouton(tr('web.reprendreChoix'), { action: 'reprendreRelais', note: n.nom }));
+  else for (const k of lettres) a.appendChild(bouton(tr('web.reprendreSur', { compte: libelles[k] }), { action: 'reprendreRelais', compte: k, note: n.nom }));
   d.appendChild(a);
   return d;
 }
 function rendre(e) {
   libelles = e.libelles;
+  lettres = e.comptes.map((c) => c.compte);
+  compact = e.compact;
   racine.textContent = '';
   if (e.banniere) {
     const b = el('div', 'banniere', e.banniere);
@@ -399,6 +436,7 @@ function rendre(e) {
   for (const c of e.comptes) racine.appendChild(carte(c));
   const g = el('div', 'actions');
   g.appendChild(bouton(tr('web.actualiser'), { action: 'actualiser' }, true));
+  if (e.peutAjouter) g.appendChild(bouton(tr('web.ajouter'), { action: 'ajouter' }, true));
   racine.appendChild(g);
   racine.appendChild(el('h2', '', tr('web.titreOuvertes')));
   if (!e.ouvertes.length) racine.appendChild(el('div', 'vide', tr('web.aucuneOuverte')));

@@ -4,6 +4,10 @@
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { alerteContexte, alerteQuota } from "../alertes";
+import { Compte } from "../chemins";
+import { elementsMenu } from "../menu";
+import { Quotas } from "../quotas";
+import { phraseMaj } from "../format";
 import { definirLangue, en, fr } from "../textes";
 
 afterEach(() => {
@@ -88,4 +92,56 @@ test("alerte de conversation longue : un titre piégé (historique) ne forme auc
     assert.match(alerteContexte({ titre, jetons: 200_000, relais: false }).message, /“Untitled conversation”/);
   }
   assert.match(alerteContexte({ titre: "Ma conversation (v2)", jetons: 200_000, relais: false }).message, /Ma conversation （v2）/);
+});
+
+// --- Jusqu'à 10 comptes : décision d'Alexis du 30/11/2026 (pré-mortem G2) ---
+
+test("alerte de quota à 2 comptes affichés : inchangée (« Passer cette fenêtre sur <l'autre> »)", () => {
+  const a = alerteQuota({ compte: "A", pct: 92, limite: "5 h", etiquettes: { B: "personal" }, relais: false, comptes: ["A", "B"], maintenant: 0 });
+  assert.deepEqual(a.boutons.map((b) => [b.action, b.texte]), [["basculer", "Switch this window to personal"], ["voir", "Show accounts"]]);
+});
+
+test("alerte de quota à 3 comptes ou plus : « Choose an account… », jamais un compte désigné", () => {
+  for (const comptes of [["A", "B", "C"], ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"]] as Compte[][]) {
+    const a = alerteQuota({ compte: "B", pct: 95, limite: "semaine", etiquettes: { A: "work", C: "client" }, relais: true, comptes, maintenant: 0 });
+    assert.deepEqual(a.boutons.map((b) => b.action), ["choisir", "voir", "copierRelais"]);
+    assert.equal(a.boutons[0].texte, "Choose an account…");
+    for (const b of a.boutons) assert.doesNotMatch(b.texte, /work|client|\b[A-J]\b/, "aucun compte proposé par son nom ou sa lettre");
+  }
+  definirLangue("fr");
+  const fr3 = alerteQuota({ compte: "A", pct: 95, limite: "5 h", etiquettes: {}, relais: false, comptes: ["A", "B", "C"], maintenant: 0 });
+  assert.equal(fr3.boutons[0].texte, "Choisir un compte…");
+});
+
+test("menu des comptes : ordre des lettres et seul le compte actuel mis en avant, quels que soient les quotas (100 tirages)", () => {
+  const comptes: Compte[] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+  let graine = 7;
+  const hasard = () => ((graine = (graine * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
+  for (let i = 0; i < 100; i++) {
+    const courant = comptes[Math.floor(hasard() * comptes.length)];
+    const pcts = new Map(comptes.map((c) => [c, Math.floor(hasard() * 101)]));
+    const quotas = (c: Compte): Quotas => ({ compte: c, majLe: 0, source: "direct", cinqHeures: { pct: pcts.get(c) as number }, semaine: { pct: 100 - (pcts.get(c) as number) } });
+    const menu = elementsMenu(comptes, courant, {}, () => undefined, quotas);
+    assert.deepEqual(menu.map((e) => e.compte), comptes, "ordre A→J");
+    assert.deepEqual(menu.filter((e) => e.actif).map((e) => e.compte), [courant], "seul le compte actuel est présélectionné");
+    assert.deepEqual(menu.filter((e) => e.label.startsWith("$(check) ")).map((e) => e.compte), [courant]);
+  }
+});
+
+// Relecture adverse F3 (pré-mortem G8) : jamais un chiffre sans l'heure de son relevé, menus compris.
+test("menu des comptes : les chiffres d'un compte portent l'heure de leur relevé", () => {
+  definirLangue("en");
+  const maintenant = 1_000_000_000_000;
+  const q: Quotas = { compte: "C", majLe: maintenant - 45 * 60_000, source: "direct", cinqHeures: { pct: 62 }, semaine: { pct: 26 } };
+  const [c] = elementsMenu(["C"], "A", {}, () => undefined, () => q, maintenant);
+  assert.ok(c.detail.includes(phraseMaj(q, maintenant)), c.detail);
+  assert.match(c.detail, /62%/);
+  const [vide] = elementsMenu(["D"], "A", {}, () => undefined, () => undefined, maintenant);
+  assert.doesNotMatch(vide.detail, /\d+%/, "sans relevé, pas de chiffre");
+});
+
+// Relecture adverse F9 : une fenêtre sur un compte masqué ne se voit pas proposer « l'autre » compte au hasard.
+test("alerte de quota sur un compte masqué (C) avec 2 comptes affichés : « Choose an account… »", () => {
+  const a = alerteQuota({ compte: "C", pct: 95, limite: "5 h", etiquettes: {}, relais: false, comptes: ["A", "B"], maintenant: 0 });
+  assert.equal(a.boutons[0].action, "choisir");
 });
