@@ -64,7 +64,7 @@ Then use **Rename** on each card to call the accounts `work` and `personal`. Ope
 
 ## Status
 
-**Twinseat 0.3.0 is a Preview.**
+**Twinseat 1.0.0.**
 - **Two-account flows** (one window per account, resuming and moving conversations) were verified end-to-end with two Claude Max accounts in October 2026 (version 0.2).
 - **Version 0.3.0** was verified end-to-end with one account on Claude Code 2.1.319 and VS Code 1.141:
   - installed from the `.vsix`;
@@ -74,7 +74,7 @@ Then use **Rename** on each card to call the accounts `work` and `personal`. Ope
   - diagnostics.
 
   It also runs 174 unit tests and 17 launcher scenarios (16 on macOS) on macOS and Linux.
-- **Up to 10 accounts** is on `main`, not yet released. It is covered by the unit tests and launcher scenarios on macOS and Linux.
+- **Version 1.0.0 adds up to 10 accounts.** It runs 223 unit tests and the launcher scenarios (38 on macOS) on macOS and Linux. Accounts C to J have not yet been tried end-to-end with a real sign-in. Reports are welcome.
 - **Linux** is covered by CI, but not yet tried on a Linux desktop. Reports are welcome.
 - **Not affiliated with Anthropic.** Use your accounts within [Anthropic's terms](https://www.anthropic.com/legal).
 - **Twinseat does not give you more usage.** It is for keeping separate accounts apart. Each account keeps its own plan and limits, every conversation runs on exactly one account, usage is never pooled or transferred between accounts, and Twinseat never switches accounts for you: when an account nears a limit, it tells you, and you choose.

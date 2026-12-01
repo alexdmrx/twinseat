@@ -3,8 +3,7 @@
   "displayName": "Twinseat",
   "icon": "resources/icon.png",
   "description": "Your work, client and personal Claude Code accounts side by side in VS Code: one account per window, the account follows the project, every account's usage in one panel. Up to 10 accounts. macOS and Linux.",
-  "version": "0.3.0",
-  "preview": true,
+  "version": "1.0.0",
   "publisher": "alexdmrx",
   "author": "Alexis Demarecaux",
   "repository": {

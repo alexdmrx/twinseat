@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 — 2026-12-01
 
 - **Up to 10 accounts.** **Twinseat: Add an account…** adds accounts C to J, each with its own sign-in. **Twinseat: Hide an account…** takes one out of the panel and menus without deleting anything; its conversations still reopen on it. A and B work exactly as before.
 - **With three accounts or more, the usage alert offers “Choose an account…”.** Twinseat never picks an account for you, and never switches by itself.
